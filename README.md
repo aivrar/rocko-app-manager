@@ -1,29 +1,68 @@
-# Rocko App Manager
+<div align="center">
+  <a href="https://agentrocko.com/">
+    <img src="docs/assets/hero.png" alt="Rocko App Manager — Official Agent Rocko App" width="100%" />
+  </a>
 
-[![Agent Rocko App](https://img.shields.io/badge/Agent%20Rocko-App%20v1.5-3159ff?style=flat-square)](https://github.com/aivrar/AgentRocko)
-[![License: MIT](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)](LICENSE)
+  <h1>Rocko App Manager</h1>
 
-Official starter app, workspace hub, and visual **App Builder** for [**Agent Rocko**](https://github.com/aivrar/AgentRocko) ([agentrocko.com](https://agentrocko.com)).
+  <p><strong>Official starter hub, workspace dock, and visual App Builder for Agent Rocko (Rocko Apps v1.5).</strong></p>
+
+  <p>
+    <a href="https://github.com/aivrar/rocko-app-manager/releases/latest"><img src="https://img.shields.io/github/v/release/aivrar/rocko-app-manager?style=flat-square&color=3159ff" alt="Latest Release" /></a>
+    <a href="https://github.com/aivrar/AgentRocko"><img src="https://img.shields.io/badge/Agent%20Rocko-App%20v1.5-3159ff?style=flat-square" alt="Agent Rocko App" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="MIT License" /></a>
+    <a href="https://github.com/aivrar/rocko-app-manager/wiki"><img src="https://img.shields.io/badge/docs-Wiki-0ea5e9?style=flat-square" alt="App Wiki" /></a>
+  </p>
+
+  <p>
+    <a href="https://github.com/aivrar/AgentRocko"><strong>Agent Rocko Hub</strong></a> ·
+    <a href="https://agentrocko.com/"><strong>Website</strong></a> ·
+    <a href="https://agentrocko.com/manual/"><strong>User Manual</strong></a> ·
+    <a href="https://github.com/aivrar/rocko-app-manager/wiki"><strong>App Wiki</strong></a> ·
+    <a href="https://github.com/aivrar/rocko-app-manager/releases"><strong>Releases (<code>v1.2.0</code>)</strong></a> ·
+    <a href="https://agentrocko.com/projects/#rocko-apps"><strong>All 7 Rocko Apps</strong></a>
+  </p>
+</div>
+
+---
 
 ## What It Does
 
-Agent Rocko keeps its core lean by running optional workspaces and creative studios as isolated **Rocko Apps** inside its Canvas UI. **Rocko App Manager** (`v1.2.0`) is your hub for managing and building them:
+[**Agent Rocko**](https://github.com/aivrar/AgentRocko) keeps its core fast and lean by running optional creative studios and utilities as isolated **Rocko Apps** inside its Canvas UI. **Rocko App Manager** (`v1.2.0`) is the official hub for organizing and creating them:
 
-- **Visual App Builder:** Pick a starting recipe (*Blank Canvas + SQLite*, *Creative Tool*, *Wrap GitHub Repo*, or *Custom Python App*), configure GPU/VRAM/timeout and Python runtime needs, and generate a validated `rocko-app.json` blueprint without hand-editing JSON.
-- **Pin & Organize Workspace Apps:** Keep a shared shortlist of active apps visible to both you and your agents.
+- **Visual App Builder:** Pick a starting recipe (*Blank Canvas + SQLite*, *Creative Tool*, *Wrap GitHub Repo*, or *Custom Python App*), configure GPU/VRAM/timeout and per-app Python runtime requirements, and generate a validated `rocko-app.json` blueprint without hand-editing JSON.
+- **Pin & Organize Workspace Apps:** Keep a shared shortlist of active apps visible to both humans and agents.
 - **Queue GitHub Repos to Wrap:** Drop any GitHub repository URL into your workspace queue so Rocko can scaffold, test, and publish a clean isolated wrapper app.
 
 ## Install in Agent Rocko
 
-1. Open [**Agent Rocko**](https://github.com/aivrar/AgentRocko) and go to **Apps → Discover** (or **Apps → Installed**, where it is bundled by default).
-2. Search `rocko-app-manager` (or `topic:agent-rocko-app`) and click **Install**.
-3. Click **Open in Canvas** to start building or managing apps alongside your agents.
+1. Download or launch [**Agent Rocko**](https://github.com/aivrar/AgentRocko/releases/latest) ([agentrocko.com](https://agentrocko.com/)).
+2. Open **Apps → Installed** (bundled by default) or **Apps → Discover** and search `rocko-app-manager` (`topic:agent-rocko-app`).
+3. Click **Open in Canvas** to manage pinned apps or design a new app blueprint with Rocko.
 
-## More Rocko Apps
+## Agent Tools Exposed
 
-- [rocko-daw](https://github.com/aivrar/rocko-daw) — AI-native multi-track DAW with Web Audio synth, piano roll, MIDI, and FluidSynth
-- [rocko-3d-studio](https://github.com/aivrar/rocko-3d-studio) — Image-to-3D GLB/PBR generator wrapping `microsoft/TRELLIS.2`
-- [rocko-lora-studio](https://github.com/aivrar/rocko-lora-studio) — Flux, Wan 2.1, and SDXL LoRA training studio wrapping `ostris/ai-toolkit`
-- [rocko-talking-studio](https://github.com/aivrar/rocko-talking-studio) — Audio-driven lip-sync talking-head video studio wrapping `TMElyralab/MuseTalk`
+`get_workspace_state`, `save_workspace_state`, `reset_workspace_state` — all guarded by closed JSON schemas and optimistic revision checks (`expected_revision`).
 
-Documentation: [Rocko Apps Guide](https://github.com/aivrar/AgentRocko/wiki/Rocko-Apps) · [agentrocko.com](https://agentrocko.com)
+---
+
+## Part of the Agent Rocko Ecosystem
+
+This app is built for [**Agent Rocko**](https://github.com/aivrar/AgentRocko) — an open-source, MIT-licensed local-first multi-agent AI desktop workspace for Windows and Linux. Install any official app directly from **Apps → Discover** inside Agent Rocko or browse [`topic:agent-rocko-app`](https://github.com/topics/agent-rocko-app).
+
+| Project | Version | What It Does | Links |
+| --- | --- | --- | --- |
+| [**Agent Rocko**](https://github.com/aivrar/AgentRocko) | **Core Hub** | Local-first multi-agent AI desktop workspace (Windows & Linux), Canvas apps & GPU creative studios | [Website](https://agentrocko.com/) · [Wiki](https://github.com/aivrar/AgentRocko/wiki) · [Windows `.exe`](https://github.com/aivrar/AgentRocko/releases/latest) |
+| **Rocko App Manager** *(this app)* | `v1.2.0` | Starter hub & visual App Builder — pin apps, wrap GitHub repos, design `rocko-app.json` blueprints | [Wiki](https://github.com/aivrar/rocko-app-manager/wiki) · [Releases](https://github.com/aivrar/rocko-app-manager/releases) |
+| [**Rocko DAW**](https://github.com/aivrar/rocko-daw) | `v0.2.3` | AI-native multi-track DAW — Web Audio synth, piano roll, MIDI, FluidSynth WAV, ACE Music V1 Flash | [Wiki](https://github.com/aivrar/rocko-daw/wiki) · [Releases](https://github.com/aivrar/rocko-daw/releases) |
+| [**Rocko 3D Studio**](https://github.com/aivrar/rocko-3d-studio) | `v0.1.0` | Image-to-3D GLB/PBR asset generator wrapping `microsoft/TRELLIS.2` with Canvas 3D preview | [Wiki](https://github.com/aivrar/rocko-3d-studio/wiki) · [Releases](https://github.com/aivrar/rocko-3d-studio/releases) |
+| [**Rocko LoRA Studio**](https://github.com/aivrar/rocko-lora-studio) | `v0.1.0` | Flux, Wan 2.1, and SDXL LoRA training studio wrapping `ostris/ai-toolkit` with captioning | [Wiki](https://github.com/aivrar/rocko-lora-studio/wiki) · [Releases](https://github.com/aivrar/rocko-lora-studio/releases) |
+| [**Rocko Talking Studio**](https://github.com/aivrar/rocko-talking-studio) | `v0.1.0` | Audio-driven lip-sync talking-head video studio wrapping `TMElyralab/MuseTalk` + native TTS | [Wiki](https://github.com/aivrar/rocko-talking-studio/wiki) · [Releases](https://github.com/aivrar/rocko-talking-studio/releases) |
+| [**Rocko Torrent**](https://github.com/aivrar/rocko-torrent) | `v0.1.0` | BitTorrent & open-weight AI model downloader — PirateFace, NostrFace, AcademicTorrents, magnets & optional seeding | [Wiki](https://github.com/aivrar/rocko-torrent/wiki) · [Releases](https://github.com/aivrar/rocko-torrent/releases) |
+| [**Rocko Train Studio**](https://github.com/aivrar/rocko-train-studio) | `v0.1.0` | Full-spectrum local trainer — LLM QLoRA/GRPO, VLM, ACE-Step 1.5, TTS, Whisper, diffusion & GGUF export | [Wiki](https://github.com/aivrar/rocko-train-studio/wiki) · [Releases](https://github.com/aivrar/rocko-train-studio/releases) |
+
+> **Explore more:** [agentrocko.com](https://agentrocko.com/) · [User Manual](https://agentrocko.com/manual/) · [All Projects](https://agentrocko.com/projects/) · [Rocko Apps Guide](https://github.com/aivrar/AgentRocko/wiki/Rocko-Apps)
+
+## License
+
+MIT — see [LICENSE](LICENSE).
