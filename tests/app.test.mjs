@@ -1,0 +1,841 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import vm from "node:vm";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const MANIFEST = JSON.parse(readFileSync(path.join(ROOT, "rocko-app.json"), "utf8"));
+const INDEX_HTML = readFileSync(path.join(ROOT, "ui", "index.html"), "utf8");
+const APP_JS = readFileSync(path.join(ROOT, "ui", "app.js"), "utf8");
+const README_MD = readFileSync(path.join(ROOT, "README.md"), "utf8");
+
+const SAVE_STATE_SCHEMA = MANIFEST.tools.find((t) => t.name === "save_workspace_state").input_schema;
+
+function validateAgainstSchema(value, schema, loc = "$") {
+  if (schema.type === "object") {
+    assert.equal(typeof value, "object", `${loc}: expected object`);
+    assert.ok(value !== null && !Array.isArray(value), `${loc}: expected plain object`);
+    const props = schema.properties || {};
+    if (schema.additionalProperties === false) {
+      for (const key of Object.keys(value)) {
+        assert.ok(Object.hasOwn(props, key), `${loc}: unexpected property "${key}"`);
+      }
+    }
+    for (const req of schema.required || []) {
+      assert.ok(Object.hasOwn(value, req), `${loc}: missing required property "${req}"`);
+    }
+    for (const [key, val] of Object.entries(value)) {
+      if (Object.hasOwn(props, key)) {
+        validateAgainstSchema(val, props[key], `${loc}.${key}`);
+      }
+    }
+    return;
+  }
+  if (schema.type === "array") {
+    assert.ok(Array.isArray(value), `${loc}: expected array`);
+    if (schema.maxItems !== undefined) {
+      assert.ok(
+        value.length <= schema.maxItems,
+        `${loc}: array length ${value.length} exceeds maxItems ${schema.maxItems}`
+      );
+    }
+    if (schema.items) {
+      value.forEach((item, idx) => validateAgainstSchema(item, schema.items, `${loc}[${idx}]`));
+    }
+    return;
+  }
+  if (schema.type === "string") {
+    assert.equal(typeof value, "string", `${loc}: expected string`);
+    if (schema.maxLength !== undefined) {
+      assert.ok(
+        value.length <= schema.maxLength,
+        `${loc}: string length ${value.length} exceeds maxLength ${schema.maxLength}`
+      );
+    }
+    if (schema.enum) {
+      assert.ok(schema.enum.includes(value), `${loc}: "${value}" not in enum ${JSON.stringify(schema.enum)}`);
+    }
+    return;
+  }
+  if (schema.type === "integer") {
+    assert.ok(Number.isInteger(value), `${loc}: expected integer, got ${value}`);
+    if (schema.minimum !== undefined) assert.ok(value >= schema.minimum, `${loc}: ${value} < ${schema.minimum}`);
+    if (schema.maximum !== undefined) assert.ok(value <= schema.maximum, `${loc}: ${value} > ${schema.maximum}`);
+    return;
+  }
+  if (schema.type === "boolean") {
+    assert.equal(typeof value, "boolean", `${loc}: expected boolean`);
+    return;
+  }
+  assert.fail(`${loc}: unsupported schema type ${schema.type}`);
+}
+
+class MiniClassList {
+  constructor(initial = "") {
+    this._set = new Set(String(initial).split(/\s+/).filter(Boolean));
+  }
+  add(...names) {
+    for (const n of names) if (n) this._set.add(n);
+  }
+  remove(...names) {
+    for (const n of names) this._set.delete(n);
+  }
+  contains(name) {
+    return this._set.has(name);
+  }
+  toggle(name, force) {
+    if (force === undefined) {
+      if (this._set.has(name)) {
+        this._set.delete(name);
+        return false;
+      }
+      this._set.add(name);
+      return true;
+    }
+    if (force) this._set.add(name);
+    else this._set.delete(name);
+    return Boolean(force);
+  }
+  toString() {
+    return Array.from(this._set).join(" ");
+  }
+}
+
+class MiniElement {
+  constructor(tagName, attrs = {}) {
+    this.tagName = tagName.toUpperCase();
+    this.attributes = new Map();
+    this.dataset = {};
+    this.children = [];
+    this.parentElement = null;
+    this.listeners = new Map();
+    this.textContent = "";
+    this.value = "";
+    this.checked = false;
+    this.type = "";
+    this.id = "";
+    this.classList = new MiniClassList();
+
+    for (const [rawKey, rawVal] of Object.entries(attrs)) {
+      const key = rawKey.toLowerCase();
+      this.setAttribute(key, rawVal);
+    }
+  }
+
+  get className() {
+    return this.classList.toString();
+  }
+  set className(val) {
+    this.classList = new MiniClassList(val);
+  }
+
+  get options() {
+    return this.children.filter((c) => c.tagName === "OPTION");
+  }
+
+  setAttribute(key, val) {
+    const s = String(val ?? "");
+    this.attributes.set(key, s);
+    if (key === "id") this.id = s;
+    else if (key === "class") this.classList = new MiniClassList(s);
+    else if (key === "value") this.value = s;
+    else if (key === "type") this.type = s.toLowerCase();
+    else if (key === "checked") this.checked = true;
+    else if (key.startsWith("data-")) {
+      const camel = key.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+      this.dataset[camel] = s;
+    }
+  }
+
+  getAttribute(key) {
+    return this.attributes.has(key) ? this.attributes.get(key) : null;
+  }
+
+  append(...nodes) {
+    for (const node of nodes) {
+      if (typeof node === "string") {
+        this.children.push({ nodeType: 3, textContent: node, parentElement: this });
+      } else if (node) {
+        node.parentElement = this;
+        this.children.push(node);
+      }
+    }
+  }
+
+  replaceChildren(...nodes) {
+    for (const child of this.children) {
+      if (child && typeof child === "object") child.parentElement = null;
+    }
+    this.children = [];
+    this.append(...nodes);
+  }
+
+  addEventListener(type, fn) {
+    if (!this.listeners.has(type)) this.listeners.set(type, []);
+    this.listeners.get(type).push(fn);
+  }
+
+  dispatchEvent(event) {
+    const ev = event && typeof event === "object" ? event : { type: String(event) };
+    ev.target = ev.target || this;
+    ev.preventDefault = ev.preventDefault || (() => { ev.defaultPrevented = true; });
+    let node = this;
+    while (node) {
+      const handlers = node.listeners ? node.listeners.get(ev.type) : null;
+      if (handlers) {
+        for (const fn of handlers.slice()) fn(ev);
+      }
+      node = node.parentElement;
+    }
+    return !ev.defaultPrevented;
+  }
+
+  querySelectorAll(selector) {
+    const results = [];
+    const walk = (el) => {
+      for (const child of el.children || []) {
+        if (!child || child.nodeType === 3) continue;
+        if (matchesSelector(child, selector)) results.push(child);
+        walk(child);
+      }
+    };
+    walk(this);
+    return results;
+  }
+}
+
+function matchesSelector(el, selector) {
+  if (selector === ".tab-btn") return el.classList.contains("tab-btn");
+  if (selector === "[data-panel]") return el.attributes.has("data-panel");
+  if (selector === "[data-recipe]") return el.attributes.has("data-recipe");
+  if (selector === 'input[type="checkbox"]') return el.tagName === "INPUT" && el.type === "checkbox";
+  if (selector === 'input[type="checkbox"]:checked') {
+    return el.tagName === "INPUT" && el.type === "checkbox" && Boolean(el.checked);
+  }
+  throw new Error(`Unsupported test selector: ${selector}`);
+}
+
+const VOID_TAGS = new Set(["meta", "link", "input", "br", "hr", "img"]);
+
+function parseHtmlToMiniDom(html) {
+  const bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+  assert.ok(bodyMatch, "index.html must contain a <body>");
+  const bodyHtml = bodyMatch[1].replace(/<script[\s\S]*?<\/script>/gi, "");
+
+  const root = new MiniElement("body");
+  const stack = [root];
+  const byId = new Map();
+
+  const tokenRe = /<\/([a-zA-Z0-9-]+)\s*>|<([a-zA-Z0-9-]+)([^>]*?)(\/?)>/g;
+  let match;
+  while ((match = tokenRe.exec(bodyHtml)) !== null) {
+    const [, closeTag, openTag, rawAttrs, selfClose] = match;
+    if (closeTag) {
+      const upper = closeTag.toUpperCase();
+      while (stack.length > 1 && stack[stack.length - 1].tagName !== upper) {
+        stack.pop();
+      }
+      if (stack.length > 1) stack.pop();
+      continue;
+    }
+
+    const attrs = {};
+    const attrRe = /([a-zA-Z0-9:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+    let aMatch;
+    while ((aMatch = attrRe.exec(rawAttrs)) !== null) {
+      const [, name, dq, sq, uq] = aMatch;
+      attrs[name] = dq ?? sq ?? uq ?? "";
+    }
+
+    const el = new MiniElement(openTag, attrs);
+    stack[stack.length - 1].append(el);
+    if (el.id) byId.set(el.id, el);
+
+    if (el.tagName === "OPTION" && !el.value) {
+      el.value = attrs.value || "";
+    }
+
+    if (!selfClose && !VOID_TAGS.has(openTag.toLowerCase())) {
+      stack.push(el);
+    }
+  }
+
+  // Initialize <select> elements to their first option value (like browsers do).
+  const initSelects = (node) => {
+    for (const child of node.children || []) {
+      if (!child || child.nodeType === 3) continue;
+      if (child.tagName === "SELECT" && child.options.length && !child.value) {
+        child.value = child.options[0].value;
+      }
+      initSelects(child);
+    }
+  };
+  initSelects(root);
+
+  return { root, byId };
+}
+
+function isVisible(el) {
+  let cur = el;
+  while (cur) {
+    if (cur.classList && cur.classList.contains("hidden")) return false;
+    cur = cur.parentElement;
+  }
+  return true;
+}
+
+function createHarness() {
+  const { root, byId } = parseHtmlToMiniDom(INDEX_HTML);
+  const postedMessages = [];
+  const windowListeners = new Map();
+
+  const parentObj = {
+    postMessage(msg, targetOrigin) {
+      postedMessages.push({ msg: structuredClone(msg), targetOrigin });
+    },
+  };
+
+  const windowObj = {
+    parent: parentObj,
+    addEventListener(type, fn) {
+      if (!windowListeners.has(type)) windowListeners.set(type, []);
+      windowListeners.get(type).push(fn);
+    },
+  };
+
+  const documentObj = {
+    activeElement: null,
+    getElementById(id) {
+      return byId.get(id) || null;
+    },
+    querySelectorAll(selector) {
+      return root.querySelectorAll(selector);
+    },
+    createElement(tag) {
+      return new MiniElement(tag);
+    },
+    createTextNode(text) {
+      return { nodeType: 3, textContent: String(text) };
+    },
+  };
+
+  const sandbox = {
+    window: windowObj,
+    document: documentObj,
+    navigator: {},
+    console,
+    setTimeout,
+    clearTimeout,
+    Date,
+    Math,
+    JSON,
+    Set,
+    Map,
+    Array,
+    Object,
+    String,
+    Number,
+    Boolean,
+    RegExp,
+    parseInt,
+  };
+
+  vm.runInNewContext(APP_JS, sandbox, { filename: "ui/app.js" });
+
+  function dispatchHostMessage(data, origin = "https://rocko.local") {
+    const handlers = windowListeners.get("message") || [];
+    for (const fn of handlers) {
+      fn({ source: parentObj, origin, data });
+    }
+  }
+
+  function initSession({
+    nonce = "nonce-test-1",
+    revision = 1,
+    initialState = { pinned_apps: ["rocko-app-manager"], bookmarks: [], blueprints: [], workspace_note: "" },
+  } = {}) {
+    dispatchHostMessage({
+      protocol: "rocko-app-bridge",
+      version: 1,
+      type: "host.init",
+      app_id: "rocko-app-manager",
+      session_nonce: nonce,
+      state_revision: revision,
+      initial_state: initialState,
+      recent_activity: [],
+    });
+    return nonce;
+  }
+
+  function invokedMessages() {
+    return postedMessages.filter((p) => p.msg.type === "app.invoke").map((p) => p.msg);
+  }
+
+  function assertAllSavedPayloadsMatchSchema() {
+    for (const msg of invokedMessages()) {
+      if (msg.tool === "save_workspace_state") {
+        validateAgainstSchema(msg.arguments, SAVE_STATE_SCHEMA, `save_workspace_state(${msg.request_id})`);
+      }
+    }
+  }
+
+  return {
+    root,
+    byId,
+    el: (id) => byId.get(id),
+    recipeBtn: (name) => root.querySelectorAll("[data-recipe]").find((b) => b.dataset.recipe === name),
+    postedMessages,
+    invokedMessages,
+    dispatchHostMessage,
+    initSession,
+    assertAllSavedPayloadsMatchSchema,
+  };
+}
+
+function setCheckboxInBox(box, value, checked) {
+  const cb = box.querySelectorAll('input[type="checkbox"]').find((el) => el.value === value);
+  assert.ok(cb, `Checkbox "${value}" not found`);
+  cb.checked = checked;
+  cb.dispatchEvent({ type: "change" });
+}
+
+function issueTexts(elIssues) {
+  return elIssues.children.map((c) => c.textContent);
+}
+
+test("version bumped cleanly to 1.2.3 across manifest, UI badge, and README", () => {
+  assert.equal(MANIFEST.version, "1.2.3");
+  assert.match(INDEX_HTML, /Rocko App Manager <span class="badge">v1\.2\.3<\/span>/);
+  assert.match(README_MD, /Releases \(<code>v1\.2\.3<\/code>\)/);
+  assert.match(README_MD, /\*\*Rocko App Manager\*\* \(`v1\.2\.3`\)/);
+  assert.match(README_MD, /\|\s*\*\*Rocko App Manager\*\* \*\(this app\)\*\s*\|\s*`v1\.2\.3`\s*\|/);
+});
+
+test("Defect 1: GPU/VRAM/timeout controls are visible on Tier 1 and never leak hidden into Tier 0/1", () => {
+  const h = createHarness();
+  const bGpu = h.el("b-gpu");
+  const bMinVram = h.el("b-min-vram");
+  const bMaxTimeout = h.el("b-max-timeout");
+  const bReqs = h.el("b-reqs");
+  const bPermsBox = h.el("b-perms");
+  const bIssues = h.el("b-issues");
+  const bManifestPreview = h.el("b-manifest-preview");
+  const bValidPill = h.el("builder-valid-pill");
+
+  // Switch to the App Builder tab just as a user does in Canvas.
+  const builderTab = h.root.querySelectorAll(".tab-btn").find((b) => b.dataset.view === "builder");
+  builderTab.dispatchEvent({ type: "click" });
+
+  // Start on blank-ui (Tier 0): GPU/timeout controls are hidden.
+  assert.equal(isVisible(bGpu), false);
+  assert.equal(isVisible(bMaxTimeout), false);
+
+  // Switch to custom-python (Tier 2), enable GPU + VRAM + timeout, then remove gpu.use.
+  h.recipeBtn("custom-python").dispatchEvent({ type: "click" });
+  assert.equal(isVisible(bReqs), true);
+  assert.equal(isVisible(bGpu), true);
+  assert.equal(isVisible(bMinVram), true);
+  assert.equal(isVisible(bMaxTimeout), true);
+
+  bGpu.checked = true;
+  bGpu.dispatchEvent({ type: "change" });
+  bMinVram.value = "8192";
+  bMinVram.dispatchEvent({ type: "input" });
+  bMaxTimeout.value = "7200";
+  bMaxTimeout.dispatchEvent({ type: "input" });
+
+  // Uncheck gpu.use to trigger the GPU permission validation error.
+  setCheckboxInBox(bPermsBox, "gpu.use", false);
+  assert.ok(issueTexts(bIssues).some((m) => m.includes("gpu.use")));
+
+  // Switch to creative-shared (Tier 1): Tier-2 Python controls hide, while GPU/timeout controls
+  // remain visible so the user can directly uncheck GPU (no hidden unfixable error!).
+  h.recipeBtn("creative-shared").dispatchEvent({ type: "click" });
+  assert.equal(isVisible(bReqs), false);
+  assert.equal(isVisible(bGpu), true);
+  assert.equal(isVisible(bMinVram), true);
+  assert.equal(isVisible(bMaxTimeout), true);
+
+  // Uncheck GPU right from Tier 1 and verify validation clears completely.
+  bGpu.checked = false;
+  bGpu.dispatchEvent({ type: "change" });
+  assert.equal(issueTexts(bIssues).length, 0);
+  assert.match(bValidPill.textContent, /Valid Tier 1/);
+
+  // Re-checking GPU on Tier 1 auto-adds gpu.use and emits valid Tier 1 resources.
+  bGpu.checked = true;
+  bGpu.dispatchEvent({ type: "change" });
+  assert.equal(issueTexts(bIssues).length, 0);
+  const tier1Manifest = JSON.parse(bManifestPreview.textContent);
+  assert.equal(tier1Manifest.tier, 1);
+  assert.deepEqual(tier1Manifest.resources, {
+    gpu: true,
+    min_vram_mb: 8192,
+    max_timeout_seconds: 7200,
+  });
+
+  // Switching to blank-ui (Tier 0) hides AND resets GPU/timeout controls and strips resources.
+  setCheckboxInBox(bPermsBox, "gpu.use", false);
+  h.recipeBtn("blank-ui").dispatchEvent({ type: "click" });
+  assert.equal(isVisible(bGpu), false);
+  assert.equal(bGpu.checked, false);
+  assert.equal(bMinVram.value, "0");
+  assert.equal(bMaxTimeout.value, "3600");
+  assert.equal(issueTexts(bIssues).length, 0);
+  const tier0Manifest = JSON.parse(bManifestPreview.textContent);
+  assert.equal(tier0Manifest.tier, 0);
+  assert.equal(tier0Manifest.resources, undefined);
+
+  // Returning to creative-shared does NOT resurrect stale Tier-2/1 GPU or timeout values.
+  h.recipeBtn("creative-shared").dispatchEvent({ type: "click" });
+  assert.equal(issueTexts(bIssues).length, 0);
+  const cleanTier1 = JSON.parse(bManifestPreview.textContent);
+  assert.equal(cleanTier1.resources, undefined);
+});
+
+test("Defect 2: Builder enforces tools_summary <= 220, requirement <= 160, and maxItems (64/64/32)", () => {
+  const h = createHarness();
+  h.initSession();
+
+  const bToolName = h.el("b-tool-name");
+  const bToolHandler = h.el("b-tool-handler");
+  const bToolDesc = h.el("b-tool-desc");
+  const bAddToolBtn = h.el("b-add-tool-btn");
+  const bIssues = h.el("b-issues");
+  const bValidPill = h.el("builder-valid-pill");
+  const bSaveBtn = h.el("b-save-btn");
+  const bReqs = h.el("b-reqs");
+  const bStatusLine = h.el("b-status-line");
+
+  // 1) tools_summary > 220 chars: 48-char name + " (state.delete): " (17) + 160-char desc = 225 chars.
+  bToolName.value = "a" + "b".repeat(47);
+  bToolHandler.value = "state.delete";
+  bToolDesc.value = "d".repeat(160);
+  bAddToolBtn.dispatchEvent({ type: "click" });
+
+  assert.match(bValidPill.className, /\bwarn\b/);
+  assert.ok(issueTexts(bIssues).some((m) => m.includes("220")));
+  bSaveBtn.dispatchEvent({ type: "click" });
+  assert.equal(h.invokedMessages().length, 0, "Oversized tools_summary must not invoke save_workspace_state");
+
+  // Remove the oversized tool (last Remove button in #b-tools-list) -> back to valid.
+  const toolRows = h.el("b-tools-list").children;
+  const lastRow = toolRows[toolRows.length - 1];
+  const rmBtn = lastRow.children.find((c) => c.tagName === "BUTTON");
+  rmBtn.dispatchEvent({ type: "click" });
+  assert.equal(issueTexts(bIssues).length, 0);
+
+  // 2) requirement > 160 chars (120 + 2 + 45 = 167 chars, previously accepted by PINNED_REQ_RE).
+  h.recipeBtn("custom-python").dispatchEvent({ type: "click" });
+  bReqs.value = `${"p".repeat(120)}==${"1".repeat(45)}`;
+  bReqs.dispatchEvent({ type: "input" });
+  assert.match(bValidPill.className, /\bwarn\b/);
+  assert.ok(issueTexts(bIssues).some((m) => m.includes("160")));
+  bSaveBtn.dispatchEvent({ type: "click" });
+  assert.equal(h.invokedMessages().length, 0, "Oversized requirement must not invoke save_workspace_state");
+
+  // Exact 160-char requirement IS valid and passes rocko-app.json schema.
+  bReqs.value = `${"p".repeat(120)}==${"1".repeat(38)}`;
+  assert.equal(bReqs.value.length, 160);
+  bReqs.dispatchEvent({ type: "input" });
+  assert.equal(issueTexts(bIssues).length, 0);
+  bSaveBtn.dispatchEvent({ type: "click" });
+  assert.equal(h.invokedMessages().length, 1);
+  h.assertAllSavedPayloadsMatchSchema();
+
+  // 3) maxItems enforcement: 64 pinned_apps, 64 bookmarks, 32 blueprints.
+  const fullPins = Array.from({ length: 64 }, (_, i) => `app-${i}`);
+  const fullBookmarks = Array.from({ length: 64 }, (_, i) => ({
+    repo: `owner/repo-${i}`,
+    kind: "rocko-app",
+    note: "",
+  }));
+  const fullBlueprints = Array.from({ length: 32 }, (_, i) => ({
+    app_id: `bp-${i}`,
+    name: `Blueprint ${i}`,
+    recipe: "blank-ui",
+    tier: 0,
+  }));
+  const hFull = createHarness();
+  hFull.initSession({
+    revision: 10,
+    initialState: {
+      pinned_apps: fullPins,
+      bookmarks: fullBookmarks,
+      blueprints: fullBlueprints,
+      workspace_note: "",
+    },
+  });
+
+  // Attempting 65th pin is blocked before save_workspace_state.
+  hFull.el("pin-input").value = "app-65";
+  hFull.el("pin-form").dispatchEvent({ type: "submit" });
+  assert.equal(hFull.invokedMessages().length, 0);
+  assert.match(hFull.el("status-line").textContent, /64/);
+
+  // Attempting 65th bookmark is blocked before save_workspace_state.
+  hFull.el("repo-input").value = "owner/repo-65";
+  hFull.el("bookmark-form").dispatchEvent({ type: "submit" });
+  assert.equal(hFull.invokedMessages().length, 0);
+  assert.match(hFull.el("status-line").textContent, /64/);
+
+  // Attempting 33rd distinct blueprint is blocked before save_workspace_state.
+  hFull.el("b-app-id").value = "bp-new-33";
+  hFull.el("b-app-id").dispatchEvent({ type: "input" });
+  hFull.el("b-save-btn").dispatchEvent({ type: "click" });
+  assert.equal(hFull.invokedMessages().length, 0);
+  assert.match(hFull.el("b-status-line").textContent, /32/);
+
+  // Overwriting an existing blueprint (bp-0) when at 32 blueprints IS allowed and schema-valid.
+  hFull.el("b-app-id").value = "bp-0";
+  hFull.el("b-app-id").dispatchEvent({ type: "input" });
+  hFull.el("b-save-btn").dispatchEvent({ type: "click" });
+  assert.equal(hFull.invokedMessages().length, 1);
+  assert.equal(hFull.invokedMessages()[0].arguments.blueprints.length, 32);
+  hFull.assertAllSavedPayloadsMatchSchema();
+  assert.ok(bStatusLine.textContent.length > 0);
+});
+
+test("Defect 3: invokeTool correlates request_id, clears on error, and serializes rapid mutations", () => {
+  const h = createHarness();
+  const nonce = h.initSession({
+    revision: 5,
+    initialState: {
+      pinned_apps: ["rocko-app-manager"],
+      bookmarks: [],
+      blueprints: [],
+      workspace_note: "",
+    },
+  });
+
+  // 1) Rapid consecutive pin submissions must serialize and carry monotonic expected_revision.
+  h.el("pin-input").value = "rocko-daw";
+  h.el("pin-form").dispatchEvent({ type: "submit" });
+  h.el("pin-input").value = "rocko-cad";
+  h.el("pin-form").dispatchEvent({ type: "submit" });
+
+  // Only the first request is in flight until host responds.
+  assert.equal(h.invokedMessages().length, 1);
+  const req1 = h.invokedMessages()[0];
+  assert.equal(req1.tool, "save_workspace_state");
+  assert.equal(req1.expected_revision, 5);
+  assert.deepEqual(req1.arguments.pinned_apps, ["rocko-app-manager", "rocko-daw"]);
+
+  // Unmatched request_id result must be ignored and must NOT advance the queue.
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.invoke.result",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    request_id: "req-unknown-999",
+    ok: true,
+    state_revision: 99,
+    result: { pinned_apps: ["wrong"] },
+  });
+  assert.equal(h.invokedMessages().length, 1);
+
+  // Real host reply omits msg.tool and correlates strictly by request_id.
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.invoke.result",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    request_id: req1.request_id,
+    ok: true,
+    state_revision: 6,
+    result: req1.arguments,
+  });
+
+  // Second request now dispatches with fresh expected_revision: 6 AND merged pinned_apps!
+  assert.equal(h.invokedMessages().length, 2);
+  const req2 = h.invokedMessages()[1];
+  assert.notEqual(req2.request_id, req1.request_id);
+  assert.equal(req2.expected_revision, 6);
+  assert.deepEqual(req2.arguments.pinned_apps, ["rocko-app-manager", "rocko-daw", "rocko-cad"]);
+
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.invoke.result",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    request_id: req2.request_id,
+    ok: true,
+    state_revision: 7,
+    result: req2.arguments,
+  });
+  assert.match(h.el("status-line").textContent, /Saved \(rev 7\)/);
+
+  // 2) Failed reset_workspace_state clears in-flight map and cannot poison a subsequent save.
+  h.el("reset-btn").dispatchEvent({ type: "click" });
+  h.el("reset-btn").dispatchEvent({ type: "click" });
+  assert.equal(h.invokedMessages().length, 3);
+  const reqResetErr = h.invokedMessages()[2];
+  assert.equal(reqResetErr.tool, "reset_workspace_state");
+  assert.equal(reqResetErr.expected_revision, 7);
+
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.invoke.error",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    request_id: reqResetErr.request_id,
+    ok: false,
+    code: "apps.internal_error",
+    message: "Temporary lock error",
+  });
+  assert.match(h.el("status-line").textContent, /Temporary lock error/);
+
+  // Next save_workspace_state completes cleanly without being misclassified as a reset.
+  h.el("note-input").value = "Post-error note";
+  h.el("save-note-btn").dispatchEvent({ type: "click" });
+  assert.equal(h.invokedMessages().length, 4);
+  const reqNote = h.invokedMessages()[3];
+  assert.equal(reqNote.tool, "save_workspace_state");
+  assert.equal(reqNote.expected_revision, 7);
+
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.invoke.result",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    request_id: reqNote.request_id,
+    ok: true,
+    state_revision: 8,
+    result: reqNote.arguments,
+  });
+  assert.match(h.el("status-line").textContent, /Saved \(rev 8\)/);
+
+  // 3) Save + immediate Reset queued behind it: each gets exact tool attribution via request_id.
+  h.el("note-input").value = "Before reset";
+  h.el("save-note-btn").dispatchEvent({ type: "click" });
+  h.el("reset-btn").dispatchEvent({ type: "click" });
+  h.el("reset-btn").dispatchEvent({ type: "click" });
+
+  assert.equal(h.invokedMessages().length, 5);
+  const reqSaveBeforeReset = h.invokedMessages()[4];
+  assert.equal(reqSaveBeforeReset.tool, "save_workspace_state");
+  assert.equal(reqSaveBeforeReset.expected_revision, 8);
+
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.invoke.result",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    request_id: reqSaveBeforeReset.request_id,
+    ok: true,
+    state_revision: 9,
+    result: reqSaveBeforeReset.arguments,
+  });
+  // Queued reset immediately dispatches at rev 9, showing "Resetting..." while in flight!
+  assert.match(h.el("codrive-pill").textContent, /rev 9/);
+  assert.equal(h.el("status-line").textContent, "Resetting...");
+  assert.equal(h.invokedMessages().length, 6);
+  const reqResetOk = h.invokedMessages()[5];
+  assert.equal(reqResetOk.tool, "reset_workspace_state");
+  assert.equal(reqResetOk.expected_revision, 9);
+
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.invoke.result",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    request_id: reqResetOk.request_id,
+    ok: true,
+    state_revision: 10,
+    result: {},
+  });
+  assert.match(h.el("status-line").textContent, /Workspace state reset \(rev 10\)/);
+  assert.match(h.el("pins-list").children[0].textContent, /No pinned apps yet/);
+
+  // 4) Revision conflict error pauses queued mutation until host.state.changed refreshes state,
+  //    then replays the queued mutation on top of the fresh revision and state.
+  h.el("pin-input").value = "local-pin-1";
+  h.el("pin-form").dispatchEvent({ type: "submit" });
+  h.el("pin-input").value = "local-pin-2";
+  h.el("pin-form").dispatchEvent({ type: "submit" });
+  assert.equal(h.invokedMessages().length, 7);
+  const reqConflict = h.invokedMessages()[6];
+  assert.equal(reqConflict.expected_revision, 10);
+
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.invoke.error",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    request_id: reqConflict.request_id,
+    ok: false,
+    code: "apps.revision_conflict",
+    message: "State updated by another caller",
+    current_revision: 11,
+  });
+  // Queued local-pin-2 waits for host.state.changed rather than firing with stale revision 10.
+  assert.equal(h.invokedMessages().length, 7);
+
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.state.changed",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    state_revision: 11,
+    state: { pinned_apps: ["remote-pin"], bookmarks: [], blueprints: [], workspace_note: "" },
+    actor: { label: "Rocko" },
+  });
+  // Now local-pin-2 dispatches against rev 11 preserving remote-pin!
+  assert.equal(h.invokedMessages().length, 8);
+  const reqAfterSync = h.invokedMessages()[7];
+  assert.equal(reqAfterSync.expected_revision, 11);
+  assert.deepEqual(reqAfterSync.arguments.pinned_apps, ["remote-pin", "local-pin-2"]);
+
+  h.assertAllSavedPayloadsMatchSchema();
+});
+
+test("Defect 2 + 3 combined: queued rapid pins enforce maxItems=64 against live state", () => {
+  const h = createHarness();
+  const nonce = h.initSession({
+    revision: 1,
+    initialState: {
+      pinned_apps: Array.from({ length: 63 }, (_, i) => `app-${i}`),
+      bookmarks: [],
+      blueprints: [],
+      workspace_note: "",
+    },
+  });
+
+  // Rapidly submit two pins when 63 are saved: first reaches 64, second must abort on dequeue!
+  h.el("pin-input").value = "app-63";
+  h.el("pin-form").dispatchEvent({ type: "submit" });
+  h.el("pin-input").value = "app-64-overflow";
+  h.el("pin-form").dispatchEvent({ type: "submit" });
+
+  assert.equal(h.invokedMessages().length, 1);
+  const req1 = h.invokedMessages()[0];
+  assert.equal(req1.arguments.pinned_apps.length, 64);
+
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.invoke.result",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    request_id: req1.request_id,
+    ok: true,
+    state_revision: 2,
+    result: req1.arguments,
+  });
+
+  // Second queued pin saw 64 pins and did NOT post a 65-item save_workspace_state!
+  assert.equal(h.invokedMessages().length, 1);
+  assert.match(h.el("status-line").textContent, /Maximum 64 pinned apps/);
+  h.assertAllSavedPayloadsMatchSchema();
+});

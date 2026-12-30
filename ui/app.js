@@ -3,14 +3,31 @@ const APP_ID = "rocko-app-manager";
 const APP_ID_RE = /^[a-z0-9][a-z0-9-]{1,63}$/;
 const TOOL_NAME_RE = /^[a-z][a-z0-9_]{0,47}$/;
 const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
-const PINNED_REQ_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}==[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/;
+const PINNED_REQ_RE = /^(?=.{1,160}$)[A-Za-z0-9][A-Za-z0-9._-]{0,127}==[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/;
 const REPO_SLUG_RE = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
 const PLACEHOLDER_UPSTREAM_COMMIT = "0".repeat(40);
+
+const MAX_PINNED_APPS = 64;
+const MAX_PINNED_APP_LEN = 64;
+const MAX_BOOKMARKS = 64;
+const MAX_BOOKMARK_REPO_LEN = 200;
+const MAX_BOOKMARK_NOTE_LEN = 300;
+const MAX_BLUEPRINTS = 32;
+const MAX_BLUEPRINT_REQS = 64;
+const MAX_REQUIREMENT_LEN = 160;
+const MAX_BLUEPRINT_TOOLS = 32;
+const MAX_TOOL_SUMMARY_LEN = 220;
+const MAX_VERSION_LEN = 32;
+const MAX_UPSTREAM_REPO_LEN = 200;
+const MAX_WORKSPACE_NOTE_LEN = 4000;
 
 let sessionNonce = null;
 let hostOrigin = "*";
 let stateRevision = 1;
-let lastInvokedTool = "";
+const inFlightInvokes = new Map();
+const mutationQueue = [];
+let activeRequestId = null;
+let requestSeq = 0;
 let currentState = {
   pinned_apps: ["rocko-app-manager"],
   bookmarks: [],
@@ -53,6 +70,7 @@ const bDesc = document.getElementById("b-desc");
 const bComponentsWrap = document.getElementById("b-components-wrap");
 const bComponentsBox = document.getElementById("b-components");
 const bPythonWrap = document.getElementById("b-python-wrap");
+const bResourcesWrap = document.getElementById("b-resources-wrap");
 const bPyVersion = document.getElementById("b-py-version");
 const bReqs = document.getElementById("b-reqs");
 const bIsolate = document.getElementById("b-isolate");
@@ -104,29 +122,78 @@ function normalizeState(raw, { isReset = false } = {}) {
   };
 }
 
-function invokeTool(tool, args) {
+function nextRequestId() {
+  requestSeq += 1;
+  return `req-${Date.now()}-${requestSeq}-${Math.random().toString(16).slice(2, 8)}`;
+}
+
+function drainMutationQueue() {
+  if (!sessionNonce || activeRequestId !== null) return;
+  while (mutationQueue.length > 0 && activeRequestId === null) {
+    const job = mutationQueue.shift();
+    const args = typeof job.argsOrBuilder === "function" ? job.argsOrBuilder(currentState) : job.argsOrBuilder;
+    if (args === null || args === undefined) {
+      continue;
+    }
+    const requestId = nextRequestId();
+    inFlightInvokes.set(requestId, job.tool);
+    activeRequestId = requestId;
+    const pendingText = job.tool === "reset_workspace_state" ? "Resetting..." : "Saving...";
+    statusEl.textContent = pendingText;
+    bStatusLine.textContent = pendingText;
+    try {
+      window.parent.postMessage(
+        {
+          protocol: "rocko-app-bridge",
+          version: 1,
+          type: "app.invoke",
+          app_id: APP_ID,
+          session_nonce: sessionNonce,
+          request_id: requestId,
+          tool: job.tool,
+          arguments: args,
+          expected_revision: stateRevision,
+        },
+        hostOrigin
+      );
+    } catch (err) {
+      inFlightInvokes.delete(requestId);
+      activeRequestId = null;
+      const errText = `Error: ${(err && err.message) || "Could not post message to Rocko host."}`;
+      statusEl.textContent = errText;
+      bStatusLine.textContent = errText;
+      continue;
+    }
+    break;
+  }
+}
+
+function invokeTool(tool, argsOrBuilder) {
   if (!sessionNonce) {
     statusEl.textContent = "Waiting for Rocko bridge...";
     bStatusLine.textContent = "Waiting for Rocko bridge...";
-    return;
+    return false;
   }
-  lastInvokedTool = tool;
-  statusEl.textContent = tool === "reset_workspace_state" ? "Resetting..." : "Saving...";
-  bStatusLine.textContent = tool === "reset_workspace_state" ? "Resetting..." : "Saving...";
-  window.parent.postMessage(
-    {
-      protocol: "rocko-app-bridge",
-      version: 1,
-      type: "app.invoke",
-      app_id: APP_ID,
-      session_nonce: sessionNonce,
-      request_id: `req-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
-      tool,
-      arguments: args,
-      expected_revision: stateRevision,
-    },
-    hostOrigin
-  );
+  mutationQueue.push({ tool, argsOrBuilder });
+  if (activeRequestId === null) {
+    drainMutationQueue();
+  } else {
+    const pendingText = tool === "reset_workspace_state" ? "Resetting..." : "Saving...";
+    statusEl.textContent = pendingText;
+    bStatusLine.textContent = pendingText;
+  }
+  return true;
+}
+
+function formatToolSummary(tool) {
+  const desc = tool.description || `Run ${tool.name}.`;
+  return `${tool.name} (${tool.handler}): ${desc}`;
+}
+
+function resetHiddenResourceControls() {
+  if (bGpu) bGpu.checked = false;
+  if (bMinVram) bMinVram.value = "0";
+  if (bMaxTimeout) bMaxTimeout.value = "3600";
 }
 
 function getCheckedValues(container) {
@@ -159,13 +226,13 @@ function buildManifestAndCheck() {
   const name = bName.value.trim() || "My Rocko App";
   const version = bVersion.value.trim() || "0.1.0";
   const description = bDesc.value.trim();
-  const upstream = bUpstream.value.trim();
+  const upstream = activeRecipe === "wrap-github" ? bUpstream.value.trim() : "";
   const components = tier >= 1 ? getCheckedValues(bComponentsBox) : [];
   const pyVersion = tier === 2 && bPyVersion ? bPyVersion.value : "3.14.7";
   const allowSourceBuilds = tier === 2 && bSourceBuilds ? Boolean(bSourceBuilds.checked) : false;
   const usesGpu = tier >= 1 && bGpu ? Boolean(bGpu.checked) : false;
   const minVramMb = usesGpu && bMinVram ? Math.max(0, Math.min(262144, parseInt(bMinVram.value || "0", 10) || 0)) : 0;
-  const maxTimeoutS = bMaxTimeout ? Math.max(60, Math.min(86400, parseInt(bMaxTimeout.value || "3600", 10) || 3600)) : 3600;
+  const maxTimeoutS = tier >= 1 && bMaxTimeout ? Math.max(60, Math.min(86400, parseInt(bMaxTimeout.value || "3600", 10) || 3600)) : 3600;
   const isolate = tier === 2 ? Boolean(bIsolate.checked) : false;
   const reqs = tier === 2 ? parseRequirements(bReqs.value) : [];
   const perms = getCheckedValues(bPermsBox);
@@ -178,18 +245,19 @@ function buildManifestAndCheck() {
   if (!APP_ID_RE.test(appId)) {
     issues.push("App ID must be 2–64 lowercase letters, digits, or hyphens (starting with letter/digit).");
   }
-  if (!SEMVER_RE.test(version)) {
-    issues.push("Version must be valid semver (e.g. 0.1.0).");
+  if (version.length > MAX_VERSION_LEN || !SEMVER_RE.test(version)) {
+    issues.push(`Version must be valid semver of at most ${MAX_VERSION_LEN} characters (e.g. 0.1.0).`);
   }
   if (description.length > 500) {
     issues.push("Description must be at most 500 characters.");
   }
   const upstreamValid =
+    upstream.length <= MAX_UPSTREAM_REPO_LEN &&
     REPO_SLUG_RE.test(upstream) &&
     !upstream.toLowerCase().endsWith(".") &&
     !upstream.toLowerCase().endsWith(".git");
   if (activeRecipe === "wrap-github" && !upstreamValid) {
-    issues.push("Enter a valid upstream GitHub repo as owner/repo (without .git) when using the Wrap External GitHub Repo recipe.");
+    issues.push("Enter a valid upstream GitHub repo as owner/repo (without .git, max 200 chars) when using the Wrap External GitHub Repo recipe.");
   }
   if (activeRecipe === "creative-shared" && !components.length) {
     issues.push("Select at least one shared Rocko component for a Tier 1 Creative Tool.");
@@ -206,25 +274,31 @@ function buildManifestAndCheck() {
   if (usesGpu && !perms.includes("gpu.use")) {
     issues.push("Add the gpu.use permission when reserving GPU resources.");
   }
-  if (reqs.length > 64) {
-    issues.push("Declare at most 64 Python requirements in a blueprint.");
+  if (reqs.length > MAX_BLUEPRINT_REQS) {
+    issues.push(`Declare at most ${MAX_BLUEPRINT_REQS} Python requirements in a blueprint.`);
   }
   for (const req of reqs) {
-    if (!PINNED_REQ_RE.test(req)) {
+    if (req.length > MAX_REQUIREMENT_LEN) {
+      issues.push(`Requirement "${req.slice(0, 40)}..." exceeds ${MAX_REQUIREMENT_LEN} characters (${req.length}).`);
+    } else if (!PINNED_REQ_RE.test(req)) {
       issues.push(`Requirement "${req}" must be exact-pinned as package==version.`);
     }
   }
   if (!builderTools.length) {
     issues.push("Add at least one tool so Rocko and Canvas can co-drive this app.");
   }
-  if (builderTools.length > 32) {
-    issues.push("Define at most 32 tools in a blueprint.");
+  if (builderTools.length > MAX_BLUEPRINT_TOOLS) {
+    issues.push(`Define at most ${MAX_BLUEPRINT_TOOLS} tools in a blueprint.`);
   }
   const notesText = bNotes.value.trim();
   if (notesText.length > 2000) {
     issues.push("Build instructions must be at most 2,000 characters.");
   }
+  const toolsSummary = [];
   for (const t of builderTools) {
+    if (!TOOL_NAME_RE.test(t.name)) {
+      issues.push(`Tool "${t.name}" must be snake_case starting with a letter (max 48 characters).`);
+    }
     if (t.handler === "python" && tier === 0) {
       issues.push(`Tool "${t.name}" uses python handler — switch to a Tier 1 or Tier 2 recipe.`);
     }
@@ -234,6 +308,13 @@ function buildManifestAndCheck() {
     if ((t.handler === "state.put" || t.handler === "state.delete") && !perms.includes("data.write")) {
       issues.push(`Tool "${t.name}" (${t.handler}) requires the data.write permission.`);
     }
+    const summary = formatToolSummary(t);
+    if (summary.length > MAX_TOOL_SUMMARY_LEN) {
+      issues.push(
+        `Tool "${t.name}" summary exceeds ${MAX_TOOL_SUMMARY_LEN} characters (${summary.length}). Shorten its name or description.`
+      );
+    }
+    toolsSummary.push(summary);
   }
 
   const toolsSpec = builderTools.map((t) => {
@@ -320,7 +401,7 @@ function buildManifestAndCheck() {
       isolate_from_shared: isolate,
       requirements: reqs,
       permissions: perms,
-      tools_summary: builderTools.map((t) => `${t.name} (${t.handler}): ${t.description}`),
+      tools_summary: toolsSummary,
       notes: notesText,
       manifest_json: manifestJson,
       checklist_done: checklistDone,
@@ -372,6 +453,9 @@ function syncRecipeVisibility() {
   bUpstreamWrap.classList.toggle("hidden", activeRecipe !== "wrap-github");
   bComponentsWrap.classList.toggle("hidden", tier === 0);
   bPythonWrap.classList.toggle("hidden", tier !== 2);
+  if (bResourcesWrap) {
+    bResourcesWrap.classList.toggle("hidden", tier === 0);
+  }
 }
 
 function renderBuilderTools() {
@@ -552,11 +636,10 @@ function renderSavedBlueprints() {
     rmBtn.className = "btn secondary";
     rmBtn.textContent = "Delete";
     rmBtn.addEventListener("click", () => {
-      const next = {
-        ...currentState,
-        blueprints: currentState.blueprints.filter((_, i) => i !== idx),
-      };
-      invokeTool("save_workspace_state", next);
+      invokeTool("save_workspace_state", (state) => ({
+        ...state,
+        blueprints: state.blueprints.filter((item) => item.app_id !== bp.app_id),
+      }));
     });
 
     actions.append(loadBtn, promptBtn, rmBtn);
@@ -592,11 +675,10 @@ function renderPins() {
     rmBtn.className = "btn secondary";
     rmBtn.textContent = "Unpin";
     rmBtn.addEventListener("click", () => {
-      const next = {
-        ...currentState,
-        pinned_apps: currentState.pinned_apps.filter((id) => id !== appId),
-      };
-      invokeTool("save_workspace_state", next);
+      invokeTool("save_workspace_state", (state) => ({
+        ...state,
+        pinned_apps: state.pinned_apps.filter((id) => id !== appId),
+      }));
     });
     row.append(main, rmBtn);
     pinsList.append(row);
@@ -646,6 +728,8 @@ function renderBookmarks() {
         bDesc.value = entry.note || `Isolated Rocko App wrapper for ${entry.repo}.`;
         setCheckedValues(bComponentsBox, []);
         bIsolate.checked = true;
+        if (bSourceBuilds) bSourceBuilds.checked = false;
+        resetHiddenResourceControls();
         setCheckedValues(bPermsBox, ["data.read", "data.write"]);
         renderBuilder();
         switchTab("builder");
@@ -658,11 +742,22 @@ function renderBookmarks() {
     rmBtn.className = "btn secondary";
     rmBtn.textContent = "Remove";
     rmBtn.addEventListener("click", () => {
-      const next = {
-        ...currentState,
-        bookmarks: currentState.bookmarks.filter((_, i) => i !== idx),
-      };
-      invokeTool("save_workspace_state", next);
+      invokeTool("save_workspace_state", (state) => {
+        let removed = false;
+        const bookmarks = state.bookmarks.filter((item) => {
+          if (
+            !removed &&
+            item.repo === entry.repo &&
+            item.kind === entry.kind &&
+            (item.note || "") === (entry.note || "")
+          ) {
+            removed = true;
+            return false;
+          }
+          return true;
+        });
+        return { ...state, bookmarks };
+      });
     });
     actions.append(rmBtn);
     row.append(main, actions);
@@ -720,8 +815,13 @@ for (const btn of tabButtons) {
 for (const btn of recipeButtons) {
   btn.addEventListener("click", () => {
     activeRecipe = btn.dataset.recipe;
-    if (activeRecipe === "creative-shared") {
+    if (activeRecipe === "blank-ui") {
       bIsolate.checked = false;
+      if (bSourceBuilds) bSourceBuilds.checked = false;
+      resetHiddenResourceControls();
+    } else if (activeRecipe === "creative-shared") {
+      bIsolate.checked = false;
+      if (bSourceBuilds) bSourceBuilds.checked = false;
       const perms = new Set(getCheckedValues(bPermsBox));
       perms.add("component.use");
       setCheckedValues(bPermsBox, Array.from(perms));
@@ -787,14 +887,19 @@ bAddToolBtn.addEventListener("click", () => {
     bStatusLine.textContent = `Tool "${name}" already exists.`;
     return;
   }
-  builderTools.push({
+  const newTool = {
     name,
     handler: bToolHandler.value,
     description: bToolDesc.value.trim() || `Run ${name}.`,
-  });
+  };
+  builderTools.push(newTool);
   bToolName.value = "";
   bToolDesc.value = "";
-  bStatusLine.textContent = `Added tool "${name}".`;
+  const summaryLen = formatToolSummary(newTool).length;
+  bStatusLine.textContent =
+    summaryLen > MAX_TOOL_SUMMARY_LEN
+      ? `Added tool "${name}" (summary is ${summaryLen} chars; max ${MAX_TOOL_SUMMARY_LEN}).`
+      : `Added tool "${name}".`;
   renderBuilder();
 });
 
@@ -804,10 +909,21 @@ bSaveBtn.addEventListener("click", () => {
     bStatusLine.textContent = "Fix validation issues before saving blueprint.";
     return;
   }
-  const rest = currentState.blueprints.filter((bp) => bp.app_id !== blueprint.app_id);
-  invokeTool("save_workspace_state", {
-    ...currentState,
-    blueprints: [...rest, blueprint],
+  const currentRest = currentState.blueprints.filter((bp) => bp.app_id !== blueprint.app_id);
+  if (currentRest.length >= MAX_BLUEPRINTS) {
+    bStatusLine.textContent = `Maximum ${MAX_BLUEPRINTS} saved blueprints reached. Delete or overwrite an existing blueprint first.`;
+    return;
+  }
+  invokeTool("save_workspace_state", (state) => {
+    const rest = state.blueprints.filter((bp) => bp.app_id !== blueprint.app_id);
+    if (rest.length >= MAX_BLUEPRINTS) {
+      bStatusLine.textContent = `Maximum ${MAX_BLUEPRINTS} saved blueprints reached. Delete or overwrite an existing blueprint first.`;
+      return null;
+    }
+    return {
+      ...state,
+      blueprints: [...rest, blueprint],
+    };
   });
 });
 
@@ -825,15 +941,38 @@ pinForm.addEventListener("submit", (e) => {
   e.preventDefault();
   const id = pinInput.value.trim().toLowerCase();
   if (!id) return;
-  if (!currentState.pinned_apps.includes(id)) {
-    const next = { ...currentState, pinned_apps: [...currentState.pinned_apps, id] };
-    invokeTool("save_workspace_state", next);
+  if (id.length > MAX_PINNED_APP_LEN) {
+    statusEl.textContent = `App ID must be at most ${MAX_PINNED_APP_LEN} characters.`;
+    return;
   }
-  pinInput.value = "";
+  if (currentState.pinned_apps.includes(id)) {
+    pinInput.value = "";
+    return;
+  }
+  if (currentState.pinned_apps.length >= MAX_PINNED_APPS) {
+    statusEl.textContent = `Maximum ${MAX_PINNED_APPS} pinned apps reached. Unpin an app first.`;
+    return;
+  }
+  const queued = invokeTool("save_workspace_state", (state) => {
+    if (state.pinned_apps.includes(id)) return null;
+    if (state.pinned_apps.length >= MAX_PINNED_APPS) {
+      statusEl.textContent = `Maximum ${MAX_PINNED_APPS} pinned apps reached. Unpin an app first.`;
+      return null;
+    }
+    return { ...state, pinned_apps: [...state.pinned_apps, id] };
+  });
+  if (queued) {
+    pinInput.value = "";
+  }
 });
 
 saveNoteBtn.addEventListener("click", () => {
-  invokeTool("save_workspace_state", { ...currentState, workspace_note: noteInput.value });
+  const note = noteInput.value;
+  if (note.length > MAX_WORKSPACE_NOTE_LEN) {
+    statusEl.textContent = `Workspace note must be at most ${MAX_WORKSPACE_NOTE_LEN} characters.`;
+    return;
+  }
+  invokeTool("save_workspace_state", (state) => ({ ...state, workspace_note: note }));
 });
 
 let resetArmedUntil = 0;
@@ -860,18 +999,39 @@ resetBtn.addEventListener("click", () => {
 bookmarkForm.addEventListener("submit", (e) => {
   e.preventDefault();
   const repo = repoInput.value.trim();
+  const note = bookmarkNoteInput.value.trim();
   if (!repo) return;
+  if (repo.length > MAX_BOOKMARK_REPO_LEN) {
+    statusEl.textContent = `Repository must be at most ${MAX_BOOKMARK_REPO_LEN} characters.`;
+    return;
+  }
+  if (note.length > MAX_BOOKMARK_NOTE_LEN) {
+    statusEl.textContent = `Bookmark note must be at most ${MAX_BOOKMARK_NOTE_LEN} characters.`;
+    return;
+  }
+  if (currentState.bookmarks.length >= MAX_BOOKMARKS) {
+    statusEl.textContent = `Maximum ${MAX_BOOKMARKS} bookmarks reached. Remove a bookmark first.`;
+    return;
+  }
   const entry = {
     repo,
     kind: kindInput.value === "wrap-candidate" ? "wrap-candidate" : "rocko-app",
-    note: bookmarkNoteInput.value.trim(),
+    note,
   };
-  invokeTool("save_workspace_state", {
-    ...currentState,
-    bookmarks: [...currentState.bookmarks, entry],
+  const queued = invokeTool("save_workspace_state", (state) => {
+    if (state.bookmarks.length >= MAX_BOOKMARKS) {
+      statusEl.textContent = `Maximum ${MAX_BOOKMARKS} bookmarks reached. Remove a bookmark first.`;
+      return null;
+    }
+    return {
+      ...state,
+      bookmarks: [...state.bookmarks, entry],
+    };
   });
-  repoInput.value = "";
-  bookmarkNoteInput.value = "";
+  if (queued) {
+    repoInput.value = "";
+    bookmarkNoteInput.value = "";
+  }
 });
 
 window.addEventListener("message", (event) => {
@@ -890,6 +1050,9 @@ window.addEventListener("message", (event) => {
         : typeof msg.host_origin === "string" && msg.host_origin
           ? msg.host_origin
           : "*";
+    inFlightInvokes.clear();
+    mutationQueue.length = 0;
+    activeRequestId = null;
     stateRevision = msg.state_revision || 1;
     currentState = normalizeState(msg.initial_state);
     recentActivity = Array.isArray(msg.recent_activity) ? msg.recent_activity : [];
@@ -902,10 +1065,13 @@ window.addEventListener("message", (event) => {
   if (!sessionNonce || msg.session_nonce !== sessionNonce) return;
   if (hostOrigin !== "*" && event.origin !== hostOrigin) return;
   if (msg.type === "host.invoke.result") {
+    const requestId = typeof msg.request_id === "string" ? msg.request_id : "";
+    if (!requestId || !inFlightInvokes.has(requestId)) return;
+    const invokedTool = inFlightInvokes.get(requestId) || msg.tool || "";
+    inFlightInvokes.delete(requestId);
+    if (activeRequestId === requestId) activeRequestId = null;
     stateRevision = msg.state_revision || stateRevision;
-    const invokedTool = msg.tool || lastInvokedTool;
     const wasReset = invokedTool === "reset_workspace_state";
-    lastInvokedTool = "";
     currentState = normalizeState(msg.result, { isReset: wasReset });
     if (Array.isArray(msg.recent_activity)) recentActivity = msg.recent_activity;
     const who = (msg.actor && msg.actor.label) || "You";
@@ -918,6 +1084,7 @@ window.addEventListener("message", (event) => {
       bStatusLine.textContent = `Saved workspace state (rev ${stateRevision})`;
     }
     renderAll();
+    drainMutationQueue();
   } else if (msg.type === "host.state.changed") {
     stateRevision = msg.state_revision || stateRevision;
     currentState = normalizeState(msg.state, { isReset: msg.tool === "reset_workspace_state" });
@@ -927,9 +1094,22 @@ window.addEventListener("message", (event) => {
     statusEl.textContent = `Synced from ${who} (rev ${stateRevision})`;
     bStatusLine.textContent = `Synced from ${who} (rev ${stateRevision})`;
     renderAll();
+    drainMutationQueue();
   } else if (msg.type === "host.invoke.error") {
+    const requestId = typeof msg.request_id === "string" ? msg.request_id : "";
+    if (requestId) {
+      if (!inFlightInvokes.has(requestId)) return;
+      inFlightInvokes.delete(requestId);
+      if (activeRequestId === requestId) activeRequestId = null;
+    } else if (activeRequestId !== null) {
+      inFlightInvokes.delete(activeRequestId);
+      activeRequestId = null;
+    }
     statusEl.textContent = `Error: ${msg.message || msg.code}`;
     bStatusLine.textContent = `Error: ${msg.message || msg.code}`;
+    if (msg.code !== "apps.revision_conflict") {
+      drainMutationQueue();
+    }
   }
 });
 
