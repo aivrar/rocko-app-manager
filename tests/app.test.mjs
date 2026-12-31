@@ -286,7 +286,7 @@ function isVisible(el) {
   return true;
 }
 
-function createHarness(clipboard) {
+function createHarness(clipboard, timers = {}) {
   const { root, byId } = parseHtmlToMiniDom(INDEX_HTML);
   const postedMessages = [];
   const windowListeners = new Map();
@@ -326,8 +326,8 @@ function createHarness(clipboard) {
     document: documentObj,
     navigator: { clipboard },
     console,
-    setTimeout,
-    clearTimeout,
+    setTimeout: timers.setTimeout || setTimeout,
+    clearTimeout: timers.clearTimeout || clearTimeout,
     Date,
     Math,
     JSON,
@@ -405,12 +405,12 @@ function issueTexts(elIssues) {
   return elIssues.children.map((c) => c.textContent);
 }
 
-test("version bumped cleanly to 1.3.0 across manifest, UI badge, and README", () => {
-  assert.equal(MANIFEST.version, "1.3.0");
-  assert.match(INDEX_HTML, /Rocko App Manager <span class="badge">v1\.3\.0<\/span>/);
-  assert.match(README_MD, /Releases \(<code>v1\.3\.0<\/code>\)/);
-  assert.match(README_MD, /\*\*Rocko App Manager\*\* \(`v1\.3\.0`\)/);
-  assert.match(README_MD, /\|\s*\*\*Rocko App Manager\*\* \*\(this app\)\*\s*\|\s*Dev & Ops\s*\|\s*`v1\.3\.0`\s*\|/);
+test("version bumped cleanly to 1.3.1 across manifest, UI badge, and README", () => {
+  assert.equal(MANIFEST.version, "1.3.1");
+  assert.match(INDEX_HTML, /Rocko App Manager <span class="badge">v1\.3\.1<\/span>/);
+  assert.match(README_MD, /Releases \(<code>v1\.3\.1<\/code>\)/);
+  assert.match(README_MD, /\*\*Rocko App Manager\*\* \(`v1\.3\.1`\)/);
+  assert.match(README_MD, /\|\s*\*\*Rocko App Manager\*\* \*\(this app\)\*\s*\|\s*Dev & Ops\s*\|\s*`v1\.3\.1`\s*\|/);
 });
 
 test("Defect 1: GPU/VRAM/timeout controls are visible on Tier 1 and never leak hidden into Tier 0/1", () => {
@@ -959,4 +959,174 @@ test("skills import survives clipboard denial and malformed activity", async () 
   h.el("btn-bookmark-ops-skills").dispatchEvent({ type: "click" });
   assert.equal(h.invokedMessages()[0].arguments.bookmarks[0].repo, repo);
   h.assertAllSavedPayloadsMatchSchema();
+});
+
+test("Wave 10: all 22 official catalog versions match exact Wave 10 release map", () => {
+  const expected = {
+    "rocko-image-studio": "0.1.1",
+    "rocko-video-studio": "0.1.1",
+    "rocko-deck-studio": "0.1.1",
+    "rocko-web-studio": "0.1.1",
+    "rocko-board-studio": "0.1.1",
+    "rocko-research-studio": "0.1.1",
+    "rocko-data-studio": "0.1.1",
+    "rocko-flow-studio": "0.1.1",
+    "rocko-command-center": "0.1.1",
+    "rocko-api-studio": "0.1.1",
+    "rocko-app-manager": "1.3.1",
+    "rocko-daw": "0.4.4",
+    "rocko-3d-studio": "0.4.5",
+    "rocko-cad-studio": "0.3.5",
+    "rocko-game-studio": "0.3.6",
+    "rocko-motion-studio": "0.3.7",
+    "rocko-code-ide": "0.1.6",
+    "rocko-lora-studio": "0.3.1",
+    "rocko-talking-studio": "0.3.4",
+    "rocko-torrent": "0.1.7",
+    "rocko-train-studio": "0.2.6",
+    "rocko-model-arena": "0.2.1",
+  };
+  const h = createHarness();
+  h.initSession();
+  const seen = new Map();
+  for (const card of h.el("catalog-grid").children) {
+    card.children[1].children[0].dispatchEvent({ type: "click" });
+    const prompt = h.el("catalog-status-line").textContent;
+    const m = prompt.match(/\((rocko-[a-z0-9-]+), v([0-9]+\.[0-9]+\.[0-9]+)\)/);
+    assert.ok(m, `Expected app id & version in prompt: ${prompt}`);
+    seen.set(m[1], m[2]);
+  }
+  assert.equal(seen.size, 22);
+  for (const [id, ver] of Object.entries(expected)) {
+    assert.equal(seen.get(id), ver, `Version mismatch for ${id}`);
+  }
+});
+
+test("Wave 10 W10-B #2: switching creative-shared -> custom-python and blank-ui clears components and component.use cleanly", () => {
+  const h = createHarness();
+  const bComponentsBox = h.el("b-components");
+  const bPermsBox = h.el("b-perms");
+  const bIsolate = h.el("b-isolate");
+  const bIssues = h.el("b-issues");
+  const bManifestPreview = h.el("b-manifest-preview");
+
+  h.recipeBtn("creative-shared").dispatchEvent({ type: "click" });
+  assert.equal(issueTexts(bIssues).length, 0);
+  const checkedBefore = bComponentsBox.querySelectorAll('input[type="checkbox"]:checked').map((c) => c.value);
+  assert.deepEqual(checkedBefore, ["tts.core"]);
+
+  h.recipeBtn("custom-python").dispatchEvent({ type: "click" });
+  assert.equal(issueTexts(bIssues).length, 0, `Unexpected issues: ${issueTexts(bIssues).join("; ")}`);
+  assert.equal(bIsolate.checked, true);
+  assert.deepEqual(
+    bComponentsBox.querySelectorAll('input[type="checkbox"]:checked').map((c) => c.value),
+    []
+  );
+  const customManifest = JSON.parse(bManifestPreview.textContent);
+  assert.equal(customManifest.tier, 2);
+  assert.equal(customManifest.isolate_from_shared, true);
+  assert.deepEqual(customManifest.uses_rocko_components, []);
+  assert.equal(customManifest.permissions.includes("component.use"), false);
+
+  h.recipeBtn("creative-shared").dispatchEvent({ type: "click" });
+  assert.equal(
+    bPermsBox.querySelectorAll('input[type="checkbox"]:checked').some((c) => c.value === "component.use"),
+    true
+  );
+  h.recipeBtn("blank-ui").dispatchEvent({ type: "click" });
+  assert.equal(issueTexts(bIssues).length, 0);
+  assert.deepEqual(
+    bComponentsBox.querySelectorAll('input[type="checkbox"]:checked').map((c) => c.value),
+    []
+  );
+  assert.equal(
+    bPermsBox.querySelectorAll('input[type="checkbox"]:checked').some((c) => c.value === "component.use"),
+    false
+  );
+  const blankManifest = JSON.parse(bManifestPreview.textContent);
+  assert.equal(blankManifest.tier, 0);
+  assert.equal(blankManifest.permissions.includes("component.use"), false);
+});
+
+test("Wave 10 Opus R1-P2-#8: postMessage enforces 256 KiB ceiling and timeout clears wedged activeRequestId", () => {
+  const scheduled = [];
+  let timerSeq = 0;
+  const fakeTimers = {
+    setTimeout(fn, ms) {
+      timerSeq += 1;
+      const entry = { id: timerSeq, fn, ms, cleared: false };
+      scheduled.push(entry);
+      return entry;
+    },
+    clearTimeout(entry) {
+      if (entry) entry.cleared = true;
+    },
+  };
+
+  const hugeBlueprints = Array.from({ length: 24 }, (_, i) => ({
+    app_id: `big-${i}`,
+    name: `Big Blueprint ${i}`,
+    recipe: "blank-ui",
+    tier: 0,
+    manifest_json: "x".repeat(12000),
+  }));
+  const hBig = createHarness(undefined, fakeTimers);
+  hBig.initSession({
+    revision: 1,
+    initialState: { pinned_apps: ["rocko-app-manager"], bookmarks: [], blueprints: hugeBlueprints, workspace_note: "" },
+  });
+  hBig.el("note-input").value = "Trigger oversized save";
+  hBig.el("save-note-btn").dispatchEvent({ type: "click" });
+  assert.equal(hBig.invokedMessages().length, 0, "Payload > 256 KiB must not be posted");
+  assert.match(hBig.el("status-line").textContent, /256 KiB|262144/);
+
+  const h = createHarness(undefined, fakeTimers);
+  const nonce = h.initSession({
+    revision: 3,
+    initialState: { pinned_apps: ["rocko-app-manager"], bookmarks: [], blueprints: [], workspace_note: "" },
+  });
+  h.el("pin-input").value = "rocko-daw";
+  h.el("pin-form").dispatchEvent({ type: "submit" });
+  assert.equal(h.invokedMessages().length, 1);
+  const stalledReq = h.invokedMessages()[0];
+
+  h.el("pin-input").value = "rocko-3d-studio";
+  h.el("pin-form").dispatchEvent({ type: "submit" });
+  assert.equal(h.invokedMessages().length, 1, "Second mutation waits while first is in flight");
+
+  const invokeTimer = scheduled.find((t) => !t.cleared && t.ms >= 10000);
+  assert.ok(invokeTimer, "Expected safety timeout timer to be scheduled");
+  invokeTimer.fired = true;
+  invokeTimer.fn();
+
+  assert.equal(h.invokedMessages().length, 2, "Queued mutation dispatches after timeout clears activeRequestId");
+  const retryReq = h.invokedMessages()[1];
+  assert.notEqual(retryReq.request_id, stalledReq.request_id);
+
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.invoke.result",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    request_id: stalledReq.request_id,
+    ok: true,
+    state_revision: 99,
+    result: { pinned_apps: ["stale"] },
+  });
+  assert.notEqual(h.el("codrive-pill").textContent, "You · rev 99");
+
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.invoke.result",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    request_id: retryReq.request_id,
+    ok: true,
+    state_revision: 4,
+    result: retryReq.arguments,
+  });
+  assert.match(h.el("status-line").textContent, /Saved \(rev 4\)/);
+  assert.equal(scheduled.filter((t) => !t.cleared && !t.fired).length, 0);
 });
