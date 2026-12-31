@@ -286,7 +286,7 @@ function isVisible(el) {
   return true;
 }
 
-function createHarness() {
+function createHarness(clipboard) {
   const { root, byId } = parseHtmlToMiniDom(INDEX_HTML);
   const postedMessages = [];
   const windowListeners = new Map();
@@ -324,7 +324,7 @@ function createHarness() {
   const sandbox = {
     window: windowObj,
     document: documentObj,
-    navigator: {},
+    navigator: { clipboard },
     console,
     setTimeout,
     clearTimeout,
@@ -405,12 +405,12 @@ function issueTexts(elIssues) {
   return elIssues.children.map((c) => c.textContent);
 }
 
-test("version bumped cleanly to 1.2.3 across manifest, UI badge, and README", () => {
-  assert.equal(MANIFEST.version, "1.2.3");
-  assert.match(INDEX_HTML, /Rocko App Manager <span class="badge">v1\.2\.3<\/span>/);
-  assert.match(README_MD, /Releases \(<code>v1\.2\.3<\/code>\)/);
-  assert.match(README_MD, /\*\*Rocko App Manager\*\* \(`v1\.2\.3`\)/);
-  assert.match(README_MD, /\|\s*\*\*Rocko App Manager\*\* \*\(this app\)\*\s*\|\s*`v1\.2\.3`\s*\|/);
+test("version bumped cleanly to 1.3.0 across manifest, UI badge, and README", () => {
+  assert.equal(MANIFEST.version, "1.3.0");
+  assert.match(INDEX_HTML, /Rocko App Manager <span class="badge">v1\.3\.0<\/span>/);
+  assert.match(README_MD, /Releases \(<code>v1\.3\.0<\/code>\)/);
+  assert.match(README_MD, /\*\*Rocko App Manager\*\* \(`v1\.3\.0`\)/);
+  assert.match(README_MD, /\|\s*\*\*Rocko App Manager\*\* \*\(this app\)\*\s*\|\s*Dev & Ops\s*\|\s*`v1\.3\.0`\s*\|/);
 });
 
 test("Defect 1: GPU/VRAM/timeout controls are visible on Tier 1 and never leak hidden into Tier 0/1", () => {
@@ -837,5 +837,126 @@ test("Defect 2 + 3 combined: queued rapid pins enforce maxItems=64 against live 
   // Second queued pin saw 64 pins and did NOT post a 65-item save_workspace_state!
   assert.equal(h.invokedMessages().length, 1);
   assert.match(h.el("status-line").textContent, /Maximum 64 pinned apps/);
+  h.assertAllSavedPayloadsMatchSchema();
+});
+
+test("v1.3.0 Official 22-App Ecosystem Catalog search, category filter, and 1-click bookmarking", () => {
+  const h = createHarness();
+  h.initSession({
+    revision: 1,
+    initialState: { pinned_apps: ["rocko-app-manager"], bookmarks: [], blueprints: [], workspace_note: "" },
+  });
+
+  // Switch to the 22-App Ecosystem tab
+  const catalogTab = h.root.querySelectorAll(".tab-btn").find((b) => b.dataset.view === "catalog");
+  assert.ok(catalogTab, "22-App Ecosystem tab must exist");
+  catalogTab.dispatchEvent({ type: "click" });
+
+  // All 22 official apps render initially
+  assert.equal(h.el("catalog-grid").children.length, 22);
+  assert.equal(h.el("catalog-count-pill").textContent, "22 of 22 apps");
+
+  // Filter by category pill ("Knowledge & Docs" -> 3 apps)
+  const catPills = h.el("catalog-categories").children;
+  assert.equal(catPills.length, 6);
+  const docsPill = catPills.find((b) => b.textContent.startsWith("Knowledge & Docs"));
+  assert.ok(docsPill);
+  docsPill.dispatchEvent({ type: "click" });
+  assert.equal(h.el("catalog-grid").children.length, 3);
+
+  // Clear filter and search for "rocko-api-studio"
+  h.el("catalog-clear-btn").dispatchEvent({ type: "click" });
+  assert.equal(h.el("catalog-grid").children.length, 22);
+  h.el("catalog-search").value = "rocko-api-studio";
+  h.el("catalog-search").dispatchEvent({ type: "input" });
+  assert.equal(h.el("catalog-grid").children.length, 1);
+
+  // Click Bookmark Repo on the matched card and verify schema-valid save_workspace_state
+  const card = h.el("catalog-grid").children[0];
+  const actionsRow = card.children[1];
+  const bmBtn = actionsRow.children.find((b) => b.textContent === "Bookmark Repo");
+  assert.ok(bmBtn);
+  bmBtn.dispatchEvent({ type: "click" });
+
+  assert.equal(h.invokedMessages().length, 1);
+  const bmReq = h.invokedMessages()[0];
+  assert.equal(bmReq.tool, "save_workspace_state");
+  assert.equal(bmReq.arguments.bookmarks.length, 1);
+  assert.equal(bmReq.arguments.bookmarks[0].repo, "aivrar/rocko-api-studio");
+  assert.equal(bmReq.arguments.bookmarks[0].kind, "rocko-app");
+  h.assertAllSavedPayloadsMatchSchema();
+});
+
+test("draft and saved handoffs reject traversal in app IDs and upstream paths", () => {
+  const copied = [];
+  const h = createHarness({ writeText: (text) => copied.push(text) });
+  h.initSession({ initialState: { blueprints: [
+    { app_id: "../outside", name: "Bad", recipe: "blank-ui", tier: 0 },
+    { app_id: "wrapper", name: "Bad", recipe: "wrap-github", tier: 2, upstream_repo: "../repo" },
+  ] } });
+  for (const row of h.el("b-saved-list").children) {
+    row.children[1].children[1].dispatchEvent({ type: "click" });
+  }
+  h.el("b-app-id").value = "..\\outside";
+  h.el("b-copy-prompt-btn").dispatchEvent({ type: "click" });
+  h.el("b-app-id").value = "wrapper";
+  h.recipeBtn("wrap-github").dispatchEvent({ type: "click" });
+  for (const slug of ["../repo", "./repo", "owner/..", "owner/%2e%2e"]) {
+    h.el("b-upstream").value = slug;
+    h.el("b-upstream").dispatchEvent({ type: "input" });
+    assert.equal(JSON.parse(h.el("b-manifest-preview").textContent).source.kind, "local");
+    h.el("b-copy-prompt-btn").dispatchEvent({ type: "click" });
+  }
+  assert.equal(copied.length, 0);
+  h.el("b-upstream").value = "owner/.github";
+  h.el("b-copy-prompt-btn").dispatchEvent({ type: "click" });
+  assert.match(copied[0], /apps\/wrapper/);
+});
+
+test("GitHub clone URLs with trailing slashes match bookmarks and populate wrapper slugs", () => {
+  const h = createHarness();
+  h.initSession({ initialState: { bookmarks: [
+    { repo: "https://github.com/Aivrar/rocko-daw.git/", kind: "wrap-candidate" },
+  ] } });
+  h.el("catalog-search").value = "  ROCKO-DAW ";
+  h.el("catalog-search").dispatchEvent({ type: "input" });
+  assert.equal(h.el("catalog-grid").children[0].children[1].children[1].disabled, true);
+  h.el("bookmarks-list").children[0].children[1].children[0].dispatchEvent({ type: "click" });
+  assert.equal(h.el("b-upstream").value, "Aivrar/rocko-daw");
+});
+
+test("all category filters and install prompts work without clipboard access", () => {
+  const h = createHarness();
+  h.initSession();
+  const ids = new Set();
+  for (const [index, count] of [22, 8, 3, 2, 6, 3].entries()) {
+    h.el("catalog-categories").children[index].dispatchEvent({ type: "click" });
+    const cards = h.el("catalog-grid").children;
+    assert.equal(cards.length, count);
+    if (!index) continue;
+    for (const card of cards) {
+      card.children[1].children[0].dispatchEvent({ type: "click" });
+      const prompt = h.el("catalog-status-line").textContent;
+      const id = prompt.match(/\((rocko-[a-z0-9-]+), v/)[1];
+      assert.ok(prompt.includes("https://github.com/aivrar/" + id + ".\n"));
+      ids.add(id);
+    }
+  }
+  assert.equal(ids.size, 22);
+});
+
+test("skills import survives clipboard denial and malformed activity", async () => {
+  const h = createHarness({ writeText: async () => { throw new Error("denied"); } });
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge", version: 1, type: "host.init", app_id: MANIFEST.app_id,
+    session_nonce: "test", recent_activity: [null, { tool: "state.get" }],
+  });
+  assert.equal(h.el("activity-list").children.length, 1);
+  h.el("btn-copy-ops-skills").dispatchEvent({ type: "click" });
+  await new Promise(setImmediate);
+  const repo = "aivrar/rocko-ops-efficiency-skills";
+  assert.ok(h.el("catalog-status-line").textContent.includes("https://github.com/" + repo));
+  h.el("btn-bookmark-ops-skills").dispatchEvent({ type: "click" });
+  assert.equal(h.invokedMessages()[0].arguments.bookmarks[0].repo, repo);
   h.assertAllSavedPayloadsMatchSchema();
 });

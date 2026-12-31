@@ -21,6 +21,275 @@ const MAX_VERSION_LEN = 32;
 const MAX_UPSTREAM_REPO_LEN = 200;
 const MAX_WORKSPACE_NOTE_LEN = 4000;
 
+const CATALOG_CATEGORIES = [
+  "All",
+  "Creative & Media",
+  "Knowledge & Docs",
+  "Data & Research",
+  "Dev & Ops",
+  "AI & Training",
+];
+
+const OFFICIAL_APPS = [
+  // Creative & Media (8)
+  {
+    id: "rocko-daw",
+    name: "Rocko DAW",
+    repo: "aivrar/rocko-daw",
+    version: "0.4.2",
+    tier: 2,
+    category: "Creative & Media",
+    isNew: false,
+    summary: "Multi-track DAW with Web Audio synths, piano roll, track FX, MIDI I/O, 1-click FluidSynth, Overtone 48 kHz mastering, and ACE-Step 1.5.",
+    tags: ["audio", "music", "midi", "synth", "fluidsynth", "ace-step"],
+  },
+  {
+    id: "rocko-3d-studio",
+    name: "Rocko 3D Studio",
+    repo: "aivrar/rocko-3d-studio",
+    version: "0.4.3",
+    tier: 2,
+    category: "Creative & Media",
+    isNew: false,
+    summary: "3D Asset Factory with PBR viewport, Ashen Engine, RaySynapse WebGPU, TRELLIS.2, TripoSR, UniRig, Hunyuan3D-2, HY-Motion, and NeRFStudio.",
+    tags: ["3d", "glb", "pbr", "trellis", "ashen", "webgpu"],
+  },
+  {
+    id: "rocko-cad-studio",
+    name: "Rocko CAD Studio",
+    repo: "aivrar/rocko-cad-studio",
+    version: "0.3.3",
+    tier: 2,
+    category: "Creative & Media",
+    isNew: false,
+    summary: "Parametric mechanical CAD & 3D printing workbench in millimeters with printability checks, STL/OBJ export, OpenSCAD, CadQuery, and FreeCAD.",
+    tags: ["cad", "stl", "3d-printing", "openscad", "cadquery", "freecad"],
+  },
+  {
+    id: "rocko-game-studio",
+    name: "Rocko Game Studio",
+    repo: "aivrar/rocko-game-studio",
+    version: "0.3.4",
+    tier: 2,
+    category: "Creative & Media",
+    isNew: false,
+    summary: "Co-driven 2D & 3D game workbench with portable HTML5 exports and 1-click bridges for Raea, Godot 4, RaySynapse WebGPU, and JS engine packs.",
+    tags: ["game", "threejs", "godot", "phaser", "html5", "raea"],
+  },
+  {
+    id: "rocko-motion-studio",
+    name: "Rocko Motion Studio",
+    repo: "aivrar/rocko-motion-studio",
+    version: "0.3.5",
+    tier: 2,
+    category: "Creative & Media",
+    isNew: false,
+    summary: "Code-first 60 FPS motion graphics, explainers, and launch video studio with beat-synced timelines, Brand Kits, and VME handoff.",
+    tags: ["motion", "video", "animation", "vme", "raea"],
+  },
+  {
+    id: "rocko-talking-studio",
+    name: "Rocko Talking Studio",
+    repo: "aivrar/rocko-talking-studio",
+    version: "0.3.3",
+    tier: 2,
+    category: "Creative & Media",
+    isNew: false,
+    summary: "Talking-head lip-sync, WAV audio pre-check, multi-shot script batch planner, and 1-click isolated MuseTalk & LivePortrait installers.",
+    tags: ["lipsync", "avatar", "musetalk", "liveportrait", "wav", "tts"],
+  },
+  {
+    id: "rocko-image-studio",
+    name: "Rocko Image Studio",
+    repo: "aivrar/rocko-image-studio",
+    version: "0.1.0",
+    tier: 2,
+    category: "Creative & Media",
+    isNew: true,
+    summary: "Craft local image recipes, plan FLUX.2 Klein 4B batch sweeps, compile ComfyUI graphs, extract WCAG palettes, and compare frames on a light table.",
+    tags: ["image", "flux2", "comfyui", "palette", "wcag", "contact-sheet"],
+  },
+  {
+    id: "rocko-video-studio",
+    name: "Rocko Video Studio",
+    repo: "aivrar/rocko-video-studio",
+    version: "0.1.0",
+    tier: 2,
+    category: "Creative & Media",
+    isNew: true,
+    summary: "Edit multitrack cuts, pace storyboards, build SRT subtitles, plan audio mixes, and compile Agent Rocko VME and FFmpeg render recipes.",
+    tags: ["video", "nle", "storyboard", "subtitles", "ffmpeg", "vme"],
+  },
+
+  // Knowledge & Docs (3)
+  {
+    id: "rocko-deck-studio",
+    name: "Rocko Deck Studio",
+    repo: "aivrar/rocko-deck-studio",
+    version: "0.1.0",
+    tier: 2,
+    category: "Knowledge & Docs",
+    isNew: true,
+    summary: "Editorial slide deck & pitch authoring studio with Swiss typography, deterministic SVG chart embedding, readability audits, and HTML5 presenter export.",
+    tags: ["slides", "deck", "pitch", "presentation", "svg", "html5"],
+  },
+  {
+    id: "rocko-web-studio",
+    name: "Rocko Web Studio",
+    repo: "aivrar/rocko-web-studio",
+    version: "0.1.0",
+    tier: 2,
+    category: "Knowledge & Docs",
+    isNew: true,
+    summary: "Visual static site, section library, design-token, SEO & WCAG 2.2 accessibility workbench with zero-dependency multi-page HTML/CSS/sitemap export.",
+    tags: ["web", "html", "css", "seo", "wcag", "static-site"],
+  },
+  {
+    id: "rocko-board-studio",
+    name: "Rocko Board Studio",
+    repo: "aivrar/rocko-board-studio",
+    version: "0.1.0",
+    tier: 2,
+    category: "Knowledge & Docs",
+    isNew: true,
+    summary: "Infinite architecture whiteboard, flowchart, and mindmap studio with layered auto-layout, bidirectional Mermaid import/export, and standalone SVG export.",
+    tags: ["whiteboard", "diagram", "mermaid", "flowchart", "mindmap", "svg"],
+  },
+
+  // Data & Research (2)
+  {
+    id: "rocko-research-studio",
+    name: "Rocko Research Studio",
+    repo: "aivrar/rocko-research-studio",
+    version: "0.1.0",
+    tier: 2,
+    category: "Data & Research",
+    isNew: true,
+    summary: "Local knowledge vault, FTS5 note graph, evidence-backed claim tracker, comparison matrix builder, BibTeX generator, and research dossier exporter.",
+    tags: ["research", "notes", "fts5", "bibtex", "citations", "dossier"],
+  },
+  {
+    id: "rocko-data-studio",
+    name: "Rocko Data Studio",
+    repo: "aivrar/rocko-data-studio",
+    version: "0.1.0",
+    tier: 2,
+    category: "Data & Research",
+    isNew: true,
+    summary: "Profile local CSV and JSON datasets in SQLite, run safe read-only SQL queries, detect numeric anomalies, and chart results in crisp SVG.",
+    tags: ["data", "csv", "json", "sqlite", "sql", "charts", "anomalies"],
+  },
+
+  // Dev & Ops (6)
+  {
+    id: "rocko-app-manager",
+    name: "Rocko App Manager",
+    repo: "aivrar/rocko-app-manager",
+    version: "1.3.0",
+    tier: 0,
+    category: "Dev & Ops",
+    isNew: false,
+    summary: "Official Tier 0 workspace hub, 22-App MIT Ecosystem Catalog, GitHub wrap queue, and visual rocko-app.json App Builder.",
+    tags: ["hub", "builder", "manifest", "catalog", "tier0"],
+  },
+  {
+    id: "rocko-code-ide",
+    name: "Rocko Code IDE",
+    repo: "aivrar/rocko-code-ide",
+    version: "0.1.4",
+    tier: 2,
+    category: "Dev & Ops",
+    isNew: false,
+    summary: "VS Code-inspired co-driven codebase workspace with live diffs, SHA-256 locking, local Git, diagnostics, bounded runner, and Stage 2 OpenVSCode status.",
+    tags: ["code", "ide", "git", "diff", "openvscode"],
+  },
+  {
+    id: "rocko-torrent",
+    name: "Rocko Torrent",
+    repo: "aivrar/rocko-torrent",
+    version: "0.1.5",
+    tier: 2,
+    category: "Dev & Ops",
+    isNew: false,
+    summary: "BitTorrent & open-weight AI model downloader with catalog search, magnets, optional seeding, SHA-256 verification, and static GGUF safety checks.",
+    tags: ["torrent", "models", "gguf", "weights", "download"],
+  },
+  {
+    id: "rocko-flow-studio",
+    name: "Rocko Flow Studio",
+    repo: "aivrar/rocko-flow-studio",
+    version: "0.1.0",
+    tier: 2,
+    category: "Dev & Ops",
+    isNew: true,
+    summary: "Design DAG workflows and operational runbooks, validate cycles and dependencies, dry-run step graphs, and compile Agent Rocko workflows.",
+    tags: ["workflow", "dag", "runbook", "orchestration", "automation"],
+  },
+  {
+    id: "rocko-command-center",
+    name: "Rocko Command Center",
+    repo: "aivrar/rocko-command-center",
+    version: "0.1.0",
+    tier: 2,
+    category: "Dev & Ops",
+    isNew: true,
+    summary: "Keyboard-first daily operations HQ: projects, Kanban boards, sprints, OKRs, focus timeboxes, dependency audits, and standup digests.",
+    tags: ["kanban", "sprints", "okr", "tasks", "ops", "standup"],
+  },
+  {
+    id: "rocko-api-studio",
+    name: "Rocko API Studio",
+    repo: "aivrar/rocko-api-studio",
+    version: "0.1.0",
+    tier: 2,
+    category: "Dev & Ops",
+    isNew: true,
+    summary: "Inspect OpenAPI contracts, send local HTTP requests, run response assertions, and convert curl commands with secret-safe environments.",
+    tags: ["api", "openapi", "http", "rest", "curl", "testing"],
+  },
+
+  // AI & Training (3)
+  {
+    id: "rocko-lora-studio",
+    name: "Rocko LoRA Studio",
+    repo: "aivrar/rocko-lora-studio",
+    version: "0.3.0",
+    tier: 2,
+    category: "AI & Training",
+    isNew: false,
+    summary: "Dataset preparation, captioning, and 1-click ostris/ai-toolkit LoRA training for FLUX.2, Wan 2.2, Qwen-Image, LTX-Video, HunyuanVideo, Z-Image & SDXL.",
+    tags: ["lora", "flux2", "wan22", "sdxl", "ai-toolkit", "training"],
+  },
+  {
+    id: "rocko-train-studio",
+    name: "Rocko Train Studio",
+    repo: "aivrar/rocko-train-studio",
+    version: "0.2.4",
+    tier: 2,
+    category: "AI & Training",
+    isNew: false,
+    summary: "Full-spectrum local model & adapter trainer for LLM QLoRA, VLM, ACE-Step music, Kokoro voice, Whisper, diffusion, and embeddings.",
+    tags: ["training", "llm", "qlora", "vlm", "whisper", "kokoro"],
+  },
+  {
+    id: "rocko-model-arena",
+    name: "Rocko Model Arena",
+    repo: "aivrar/rocko-model-arena",
+    version: "0.1.1",
+    tier: 2,
+    category: "AI & Training",
+    isNew: false,
+    summary: "Zero-dependency blind side-by-side AI evaluation lab with shuffled cards, unique-word diff highlights, local Elo leaderboard, and Markdown/JSON scorecards.",
+    tags: ["eval", "arena", "elo", "benchmark", "blind-test"],
+  },
+];
+
+const OFFICIAL_OPS_SKILLS_PACK = {
+  repo: "aivrar/rocko-ops-efficiency-skills",
+  name: "Rocko Operational Efficiency Skills",
+  note: "Official MIT operational efficiency skill pack (6 skills for Agent Rocko v0.1.70+): concurrency, model routing, zero-bloat apps, GPU VRAM hygiene, off-C: recovery & QA.",
+};
+
 let sessionNonce = null;
 let hostOrigin = "*";
 let stateRevision = 1;
@@ -35,6 +304,9 @@ let currentState = {
   workspace_note: "",
 };
 let recentActivity = [];
+
+let activeCategory = "All";
+let catalogQuery = "";
 
 let activeRecipe = "blank-ui";
 let appIdManuallyEdited = false;
@@ -59,6 +331,15 @@ const kindInput = document.getElementById("kind-input");
 const bookmarkNoteInput = document.getElementById("bookmark-note-input");
 const tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
 const panels = Array.from(document.querySelectorAll("[data-panel]"));
+
+const catalogSearch = document.getElementById("catalog-search");
+const catalogClearBtn = document.getElementById("catalog-clear-btn");
+const catalogCategoriesEl = document.getElementById("catalog-categories");
+const catalogGrid = document.getElementById("catalog-grid");
+const catalogCountPill = document.getElementById("catalog-count-pill");
+const catalogStatusLine = document.getElementById("catalog-status-line");
+const copyOpsSkillsBtn = document.getElementById("btn-copy-ops-skills");
+const bookmarkOpsSkillsBtn = document.getElementById("btn-bookmark-ops-skills");
 
 const recipeButtons = Array.from(document.querySelectorAll("[data-recipe]"));
 const bName = document.getElementById("b-name");
@@ -127,6 +408,12 @@ function nextRequestId() {
   return `req-${Date.now()}-${requestSeq}-${Math.random().toString(16).slice(2, 8)}`;
 }
 
+function setAllStatuses(text) {
+  if (statusEl) statusEl.textContent = text;
+  if (bStatusLine) bStatusLine.textContent = text;
+  if (catalogStatusLine) catalogStatusLine.textContent = text;
+}
+
 function drainMutationQueue() {
   if (!sessionNonce || activeRequestId !== null) return;
   while (mutationQueue.length > 0 && activeRequestId === null) {
@@ -139,8 +426,7 @@ function drainMutationQueue() {
     inFlightInvokes.set(requestId, job.tool);
     activeRequestId = requestId;
     const pendingText = job.tool === "reset_workspace_state" ? "Resetting..." : "Saving...";
-    statusEl.textContent = pendingText;
-    bStatusLine.textContent = pendingText;
+    setAllStatuses(pendingText);
     try {
       window.parent.postMessage(
         {
@@ -159,9 +445,7 @@ function drainMutationQueue() {
     } catch (err) {
       inFlightInvokes.delete(requestId);
       activeRequestId = null;
-      const errText = `Error: ${(err && err.message) || "Could not post message to Rocko host."}`;
-      statusEl.textContent = errText;
-      bStatusLine.textContent = errText;
+      setAllStatuses(`Error: ${(err && err.message) || "Could not post message to Rocko host."}`);
       continue;
     }
     break;
@@ -170,17 +454,14 @@ function drainMutationQueue() {
 
 function invokeTool(tool, argsOrBuilder) {
   if (!sessionNonce) {
-    statusEl.textContent = "Waiting for Rocko bridge...";
-    bStatusLine.textContent = "Waiting for Rocko bridge...";
+    setAllStatuses("Waiting for Rocko bridge...");
     return false;
   }
   mutationQueue.push({ tool, argsOrBuilder });
   if (activeRequestId === null) {
     drainMutationQueue();
   } else {
-    const pendingText = tool === "reset_workspace_state" ? "Resetting..." : "Saving...";
-    statusEl.textContent = pendingText;
-    bStatusLine.textContent = pendingText;
+    setAllStatuses(tool === "reset_workspace_state" ? "Resetting..." : "Saving...");
   }
   return true;
 }
@@ -220,6 +501,218 @@ function parseRequirements(rawText) {
     .filter((line) => line && !line.startsWith("#"));
 }
 
+function githubSlug(repo) {
+  return repo.trim()
+    .replace(/^https?:\/\/(?:www\.)?github\.com\//i, "")
+    .replace(/\/$/, "")
+    .replace(/\.git$/i, "");
+}
+
+function normalizeRepoKey(repo) {
+  return githubSlug(repo).toLowerCase();
+}
+
+function validUpstream(repo) {
+  return typeof repo === "string" && repo.length <= MAX_UPSTREAM_REPO_LEN &&
+    REPO_SLUG_RE.test(repo) && !repo.includes("./") &&
+    !repo.endsWith(".") && !repo.toLowerCase().endsWith(".git");
+}
+
+function isRepoBookmarked(repo) {
+  const key = normalizeRepoKey(repo);
+  return currentState.bookmarks.some((b) => normalizeRepoKey(b.repo) === key);
+}
+
+function buildInstallPrompt(app) {
+  return [
+    `Install the official MIT Rocko App "${app.name}" (${app.id}, v${app.version}) from https://github.com/${app.repo}.`,
+    `Verify its rocko-app.json manifest, keep all storage off C:, and open it in Canvas once installed.`,
+  ].join("\n");
+}
+
+function buildOpsSkillsPrompt() {
+  return [
+    `Import the official MIT operational efficiency skills pack from https://github.com/${OFFICIAL_OPS_SKILLS_PACK.repo} as inert Agent Skill packages.`,
+    `Keep all downloads and caches off C:, run Value Check on all 6 skills under skills/<skill-id>/SKILL.md, and report readiness.`,
+  ].join("\n");
+}
+
+function bookmarkRepoFromCatalog(repo, note, label) {
+  const cleanRepo = String(repo || "").trim().slice(0, MAX_BOOKMARK_REPO_LEN);
+  const cleanNote = String(note || "").trim().slice(0, MAX_BOOKMARK_NOTE_LEN);
+  if (isRepoBookmarked(cleanRepo)) {
+    if (catalogStatusLine) catalogStatusLine.textContent = `${label} is already in your GitHub bookmarks.`;
+    return;
+  }
+  if (currentState.bookmarks.length >= MAX_BOOKMARKS) {
+    if (catalogStatusLine) catalogStatusLine.textContent = `Maximum ${MAX_BOOKMARKS} bookmarks reached. Remove a bookmark first.`;
+    return;
+  }
+  invokeTool("save_workspace_state", (state) => {
+    const exists = state.bookmarks.some((b) => normalizeRepoKey(b.repo) === normalizeRepoKey(cleanRepo));
+    if (exists) return null;
+    if (state.bookmarks.length >= MAX_BOOKMARKS) {
+      if (catalogStatusLine) catalogStatusLine.textContent = `Maximum ${MAX_BOOKMARKS} bookmarks reached. Remove a bookmark first.`;
+      return null;
+    }
+    return {
+      ...state,
+      bookmarks: [...state.bookmarks, { repo: cleanRepo, kind: "rocko-app", note: cleanNote }],
+    };
+  });
+}
+
+function pinAppFromCatalog(appId) {
+  const cleanId = String(appId || "").trim().toLowerCase().slice(0, MAX_PINNED_APP_LEN);
+  if (currentState.pinned_apps.includes(cleanId)) {
+    if (catalogStatusLine) catalogStatusLine.textContent = `${cleanId} is already pinned.`;
+    return;
+  }
+  if (currentState.pinned_apps.length >= MAX_PINNED_APPS) {
+    if (catalogStatusLine) catalogStatusLine.textContent = `Maximum ${MAX_PINNED_APPS} pinned apps reached. Unpin an app first.`;
+    return;
+  }
+  invokeTool("save_workspace_state", (state) => {
+    if (state.pinned_apps.includes(cleanId)) return null;
+    if (state.pinned_apps.length >= MAX_PINNED_APPS) {
+      if (catalogStatusLine) catalogStatusLine.textContent = `Maximum ${MAX_PINNED_APPS} pinned apps reached. Unpin an app first.`;
+      return null;
+    }
+    return { ...state, pinned_apps: [...state.pinned_apps, cleanId] };
+  });
+}
+
+function filterOfficialApps() {
+  const q = catalogQuery.trim().toLowerCase();
+  return OFFICIAL_APPS.filter((app) => {
+    if (activeCategory !== "All" && app.category !== activeCategory) return false;
+    if (!q) return true;
+    const hay = `${app.id} ${app.name} ${app.repo} ${app.category} ${app.summary} ${app.tags.join(" ")}`.toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+function renderCatalogCategories() {
+  if (!catalogCategoriesEl) return;
+  catalogCategoriesEl.replaceChildren();
+  for (const cat of CATALOG_CATEGORIES) {
+    const count = cat === "All"
+      ? OFFICIAL_APPS.length
+      : OFFICIAL_APPS.filter((a) => a.category === cat).length;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "cat-pill";
+    btn.setAttribute("aria-pressed", String(cat === activeCategory));
+    btn.textContent = `${cat} (${count})`;
+    btn.addEventListener("click", () => {
+      activeCategory = cat;
+      renderCatalog();
+    });
+    catalogCategoriesEl.append(btn);
+  }
+}
+
+function renderCatalog() {
+  renderCatalogCategories();
+  if (!catalogGrid) return;
+  const filtered = filterOfficialApps();
+  if (catalogCountPill) {
+    catalogCountPill.textContent = `${filtered.length} of ${OFFICIAL_APPS.length} apps`;
+  }
+  if (bookmarkOpsSkillsBtn) {
+    const booked = isRepoBookmarked(OFFICIAL_OPS_SKILLS_PACK.repo);
+    bookmarkOpsSkillsBtn.textContent = booked ? "Bookmarked Skills Repo" : "Bookmark Skills Repo";
+    bookmarkOpsSkillsBtn.disabled = booked;
+  }
+
+  catalogGrid.replaceChildren();
+  if (!filtered.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "No official apps match your filter. Clear search or pick All categories.";
+    catalogGrid.append(empty);
+    return;
+  }
+
+  for (const app of filtered) {
+    const card = document.createElement("article");
+    card.className = "catalog-card";
+
+    const head = document.createElement("div");
+    head.className = "catalog-card-head";
+
+    const titleRow = document.createElement("div");
+    titleRow.className = "catalog-card-title";
+    const nameEl = document.createElement("span");
+    nameEl.textContent = app.name;
+    const verBadge = document.createElement("span");
+    verBadge.className = "badge";
+    verBadge.textContent = `v${app.version}`;
+    titleRow.append(nameEl, verBadge);
+
+    const repoEl = document.createElement("div");
+    repoEl.className = "catalog-repo";
+    repoEl.textContent = app.repo;
+
+    const badges = document.createElement("div");
+    badges.className = "catalog-badges";
+    const tierBadge = document.createElement("span");
+    tierBadge.className = app.tier === 2 ? "badge tier2" : app.tier === 1 ? "badge tier1" : "badge";
+    tierBadge.textContent = `Tier ${app.tier}`;
+    const catBadge = document.createElement("span");
+    catBadge.className = "badge cat";
+    catBadge.textContent = app.category;
+    badges.append(tierBadge, catBadge);
+    if (app.isNew) {
+      const newBadge = document.createElement("span");
+      newBadge.className = "badge new-tag";
+      newBadge.textContent = "New";
+      badges.append(newBadge);
+    }
+
+    const desc = document.createElement("p");
+    desc.className = "catalog-desc";
+    desc.textContent = app.summary;
+
+    head.append(titleRow, repoEl, badges, desc);
+
+    const actions = document.createElement("div");
+    actions.className = "catalog-actions";
+
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "btn sm";
+    copyBtn.textContent = "Copy Install Prompt";
+    copyBtn.addEventListener("click", () => {
+      copyText(buildInstallPrompt(app), `install prompt for ${app.id}`, catalogStatusLine);
+    });
+
+    const bookmarked = isRepoBookmarked(app.repo);
+    const bmBtn = document.createElement("button");
+    bmBtn.type = "button";
+    bmBtn.className = "btn secondary sm";
+    bmBtn.textContent = bookmarked ? "Bookmarked" : "Bookmark Repo";
+    bmBtn.disabled = bookmarked;
+    bmBtn.addEventListener("click", () => {
+      bookmarkRepoFromCatalog(app.repo, app.summary, app.name);
+    });
+
+    const pinned = currentState.pinned_apps.includes(app.id);
+    const pinBtn = document.createElement("button");
+    pinBtn.type = "button";
+    pinBtn.className = "btn secondary sm";
+    pinBtn.textContent = pinned ? "Pinned" : "Pin";
+    pinBtn.disabled = pinned;
+    pinBtn.addEventListener("click", () => {
+      pinAppFromCatalog(app.id);
+    });
+
+    actions.append(copyBtn, bmBtn, pinBtn);
+    card.append(head, actions);
+    catalogGrid.append(card);
+  }
+}
+
 function buildManifestAndCheck() {
   const tier = recipeTier(activeRecipe);
   const appId = bAppId.value.trim().toLowerCase();
@@ -251,11 +744,7 @@ function buildManifestAndCheck() {
   if (description.length > 500) {
     issues.push("Description must be at most 500 characters.");
   }
-  const upstreamValid =
-    upstream.length <= MAX_UPSTREAM_REPO_LEN &&
-    REPO_SLUG_RE.test(upstream) &&
-    !upstream.toLowerCase().endsWith(".") &&
-    !upstream.toLowerCase().endsWith(".git");
+  const upstreamValid = validUpstream(upstream);
   if (activeRecipe === "wrap-github" && !upstreamValid) {
     issues.push("Enter a valid upstream GitHub repo as owner/repo (without .git, max 200 chars) when using the Wrap External GitHub Repo recipe.");
   }
@@ -409,6 +898,15 @@ function buildManifestAndCheck() {
   };
 }
 
+function copyHandoffPrompt(bp) {
+  if (!APP_ID_RE.test(bp.app_id) ||
+      ((bp.recipe === "wrap-github" || bp.upstream_repo) && !validUpstream(bp.upstream_repo))) {
+    bStatusLine.textContent = "Fix the app ID or upstream repository before copying the handoff prompt.";
+    return;
+  }
+  copyText(buildHandoffPrompt(bp), "handoff prompt for " + bp.app_id);
+}
+
 function buildHandoffPrompt(bp) {
   const lines = [
     `Read my saved Rocko App blueprint "${bp.app_id}" from rocko-app-manager using get_workspace_state.`,
@@ -430,19 +928,18 @@ function buildHandoffPrompt(bp) {
   return lines.join("\n");
 }
 
-function copyText(text, label) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard
-      .writeText(text)
-      .then(() => {
-        bStatusLine.textContent = `Copied ${label} to clipboard.`;
-      })
-      .catch(() => {
-        bStatusLine.textContent = `Could not access clipboard — copy directly from preview.`;
-      });
-  } else {
-    bStatusLine.textContent = `Clipboard unavailable in sandbox — copy directly from preview.`;
+async function copyText(text, label, targetStatus = bStatusLine) {
+  const outEl = targetStatus || bStatusLine;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      outEl.textContent = `Copied ${label} to clipboard.`;
+      return;
+    }
+  } catch {
+    // Canvas can deny clipboard access even when the API is present.
   }
+  outEl.textContent = `Clipboard unavailable. Copy manually below.\n${text}`;
 }
 
 function syncRecipeVisibility() {
@@ -599,7 +1096,7 @@ function renderSavedBlueprints() {
     bSavedList.append(empty);
     return;
   }
-  currentState.blueprints.forEach((bp, idx) => {
+  currentState.blueprints.forEach((bp) => {
     const row = document.createElement("div");
     row.className = "item";
     const main = document.createElement("div");
@@ -629,7 +1126,7 @@ function renderSavedBlueprints() {
     promptBtn.type = "button";
     promptBtn.className = "btn secondary";
     promptBtn.textContent = "Copy prompt";
-    promptBtn.addEventListener("click", () => copyText(buildHandoffPrompt(bp), `handoff prompt for ${bp.app_id}`));
+    promptBtn.addEventListener("click", () => copyHandoffPrompt(bp));
 
     const rmBtn = document.createElement("button");
     rmBtn.type = "button";
@@ -694,7 +1191,7 @@ function renderBookmarks() {
     bookmarksList.append(empty);
     return;
   }
-  currentState.bookmarks.forEach((entry, idx) => {
+  currentState.bookmarks.forEach((entry) => {
     const row = document.createElement("div");
     row.className = "item";
     const main = document.createElement("div");
@@ -719,12 +1216,13 @@ function renderBookmarks() {
       wrapBtn.className = "btn secondary";
       wrapBtn.textContent = "Design wrapper";
       wrapBtn.addEventListener("click", () => {
-        const repoTail = entry.repo.split("/").pop() || "wrapped-app";
+        const slug = githubSlug(entry.repo);
+        const repoTail = slug.split("/").pop() || "wrapped-app";
         activeRecipe = "wrap-github";
         appIdManuallyEdited = false;
         bName.value = repoTail.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 80);
         bAppId.value = slugify("rocko-" + repoTail);
-        bUpstream.value = entry.repo;
+        bUpstream.value = slug;
         bDesc.value = entry.note || `Isolated Rocko App wrapper for ${entry.repo}.`;
         setCheckedValues(bComponentsBox, []);
         bIsolate.checked = true;
@@ -775,6 +1273,7 @@ function renderActivity() {
     return;
   }
   for (const item of recentActivity) {
+    if (!item || typeof item !== "object") continue;
     const row = document.createElement("div");
     row.className = "item";
     const main = document.createElement("div");
@@ -794,6 +1293,7 @@ function renderActivity() {
 
 function renderAll() {
   renderPins();
+  renderCatalog();
   renderBookmarks();
   renderSavedBlueprints();
   renderActivity();
@@ -810,6 +1310,35 @@ function switchTab(view) {
 
 for (const btn of tabButtons) {
   btn.addEventListener("click", () => switchTab(btn.dataset.view));
+}
+
+if (catalogSearch) {
+  catalogSearch.addEventListener("input", () => {
+    catalogQuery = catalogSearch.value || "";
+    renderCatalog();
+  });
+}
+if (catalogClearBtn) {
+  catalogClearBtn.addEventListener("click", () => {
+    catalogQuery = "";
+    activeCategory = "All";
+    if (catalogSearch) catalogSearch.value = "";
+    renderCatalog();
+  });
+}
+if (copyOpsSkillsBtn) {
+  copyOpsSkillsBtn.addEventListener("click", () => {
+    copyText(buildOpsSkillsPrompt(), "skills pack import prompt", catalogStatusLine);
+  });
+}
+if (bookmarkOpsSkillsBtn) {
+  bookmarkOpsSkillsBtn.addEventListener("click", () => {
+    bookmarkRepoFromCatalog(
+      OFFICIAL_OPS_SKILLS_PACK.repo,
+      OFFICIAL_OPS_SKILLS_PACK.note,
+      OFFICIAL_OPS_SKILLS_PACK.name
+    );
+  });
 }
 
 for (const btn of recipeButtons) {
@@ -929,7 +1458,7 @@ bSaveBtn.addEventListener("click", () => {
 
 bCopyPromptBtn.addEventListener("click", () => {
   const { blueprint } = buildManifestAndCheck();
-  copyText(buildHandoffPrompt(blueprint), "handoff prompt for Master Rocko");
+  copyHandoffPrompt(blueprint);
 });
 
 bCopyManifestBtn.addEventListener("click", () => {
@@ -1057,8 +1586,7 @@ window.addEventListener("message", (event) => {
     currentState = normalizeState(msg.initial_state);
     recentActivity = Array.isArray(msg.recent_activity) ? msg.recent_activity : [];
     pillEl.textContent = `Connected · rev ${stateRevision}`;
-    statusEl.textContent = "Ready";
-    bStatusLine.textContent = "Ready";
+    setAllStatuses("Ready");
     renderAll();
     return;
   }
@@ -1077,11 +1605,11 @@ window.addEventListener("message", (event) => {
     const who = (msg.actor && msg.actor.label) || "You";
     pillEl.textContent = `${who} · rev ${stateRevision}`;
     if (wasReset) {
-      statusEl.textContent = `Workspace state reset (rev ${stateRevision})`;
-      bStatusLine.textContent = `Workspace state reset (rev ${stateRevision})`;
+      setAllStatuses(`Workspace state reset (rev ${stateRevision})`);
     } else {
       statusEl.textContent = `Saved (rev ${stateRevision})`;
       bStatusLine.textContent = `Saved workspace state (rev ${stateRevision})`;
+      if (catalogStatusLine) catalogStatusLine.textContent = `Saved (rev ${stateRevision})`;
     }
     renderAll();
     drainMutationQueue();
@@ -1091,8 +1619,7 @@ window.addEventListener("message", (event) => {
     if (Array.isArray(msg.recent_activity)) recentActivity = msg.recent_activity;
     const who = (msg.actor && msg.actor.label) || "Host";
     pillEl.textContent = `Updated by ${who} · rev ${stateRevision}`;
-    statusEl.textContent = `Synced from ${who} (rev ${stateRevision})`;
-    bStatusLine.textContent = `Synced from ${who} (rev ${stateRevision})`;
+    setAllStatuses(`Synced from ${who} (rev ${stateRevision})`);
     renderAll();
     drainMutationQueue();
   } else if (msg.type === "host.invoke.error") {
@@ -1105,14 +1632,14 @@ window.addEventListener("message", (event) => {
       inFlightInvokes.delete(activeRequestId);
       activeRequestId = null;
     }
-    statusEl.textContent = `Error: ${msg.message || msg.code}`;
-    bStatusLine.textContent = `Error: ${msg.message || msg.code}`;
+    setAllStatuses(`Error: ${msg.message || msg.code}`);
     if (msg.code !== "apps.revision_conflict") {
       drainMutationQueue();
     }
   }
 });
 
+renderCatalog();
 renderBuilder();
 window.parent.postMessage(
   { protocol: "rocko-app-bridge", version: 1, type: "app.ready", app_id: APP_ID },
