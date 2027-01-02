@@ -20,7 +20,7 @@
     <a href="https://agentrocko.com/manual/"><strong>User Manual</strong></a> ·
     <a href="https://github.com/aivrar/rocko-app-manager/wiki"><strong>App Wiki</strong></a> ·
     <a href="CHANGELOG.md"><strong>Changelog</strong></a> ·
-    <a href="https://github.com/aivrar/rocko-app-manager/releases"><strong>Releases (<code>v1.3.4</code>)</strong></a> ·
+    <a href="https://github.com/aivrar/rocko-app-manager/releases"><strong>Releases (<code>v1.3.5</code>)</strong></a> ·
     <a href="https://agentrocko.com/projects/#rocko-apps"><strong>All 22 Rocko Apps</strong></a>
   </p>
 </div>
@@ -29,7 +29,7 @@
 
 ## What It Does
 
-[**Agent Rocko**](https://github.com/aivrar/AgentRocko) keeps its core fast and lean by running optional creative studios and utilities as isolated **Rocko Apps** inside its Canvas UI. **Rocko App Manager** (`v1.3.4`) is the official hub for discovering, organizing, and building them:
+[**Agent Rocko**](https://github.com/aivrar/AgentRocko) keeps its core fast and lean by running optional creative studios and utilities as isolated **Rocko Apps** inside its Canvas UI. **Rocko App Manager** (`v1.3.5`) is the official hub for discovering, organizing, and building them:
 
 - **22-App Ecosystem Directory:** Search and filter all 22 official MIT Rocko Apps and hand install prompts directly to Master Rocko.
 - **Visual App Builder:** Pick a starting recipe (*Blank Canvas + SQLite*, *Creative Tool*, *Wrap GitHub Repo*, or *Custom Python App*), configure GPU/VRAM/timeout and per-app Python runtime requirements, and generate a validated `rocko-app.json` blueprint without hand-editing JSON.
@@ -57,9 +57,9 @@ This app is built for [**Agent Rocko**](https://github.com/aivrar/AgentRocko) �
 | Project | Category | Version | What It Does | Links |
 | --- | --- | --- | --- | --- |
 | [**Agent Rocko**](https://github.com/aivrar/AgentRocko) | **Core Hub** | `v0.1.70+` | Local-first multi-agent AI desktop workspace (Windows & Linux), Canvas apps, Role/Skill Packs & GPU creative studios | [Website](https://agentrocko.com/) · [Wiki](https://github.com/aivrar/AgentRocko/wiki) |
-| **Rocko App Manager** *(this app)* | Dev & Ops | `v1.3.4` | Tier 0 starter hub, 22-App MIT Ecosystem Catalog & visual `rocko-app.json` App Builder | [Wiki](https://github.com/aivrar/rocko-app-manager/wiki) · [Releases](https://github.com/aivrar/rocko-app-manager/releases) |
+| **Rocko App Manager** *(this app)* | Dev & Ops | `v1.3.5` | Tier 0 starter hub, 22-App MIT Ecosystem Catalog & visual `rocko-app.json` App Builder | [Wiki](https://github.com/aivrar/rocko-app-manager/wiki) · [Releases](https://github.com/aivrar/rocko-app-manager/releases) |
 | [**Rocko Code IDE**](https://github.com/aivrar/rocko-code-ide) | Dev & Ops | `v0.1.6` | VS Code-inspired co-driven codebase workbench — live diffs, SHA-256 locking, local Git, diagnostics & Stage 2 OpenVSCode | [Wiki](https://github.com/aivrar/rocko-code-ide/wiki) · [Releases](https://github.com/aivrar/rocko-code-ide/releases) |
-| [**Rocko DAW**](https://github.com/aivrar/rocko-daw) | Creative & Media | `v2.1.2` | Pro AI-native multi-track DAW — C99 studio DSP, 19 genres, elastic audio, modular off-`C:` instrument & AI packs, full-song critic & closed-loop mastering | [Wiki](https://github.com/aivrar/rocko-daw/wiki) · [Releases](https://github.com/aivrar/rocko-daw/releases) |
+| [**Rocko DAW**](https://github.com/aivrar/rocko-daw) | Creative & Media | `v2.1.3` | Pro AI-native multi-track DAW — C99 studio DSP, 19 genres, elastic audio, modular off-`C:` instrument & AI packs, full-song critic & closed-loop mastering | [Wiki](https://github.com/aivrar/rocko-daw/wiki) · [Releases](https://github.com/aivrar/rocko-daw/releases) |
 | [**Rocko 3D Studio**](https://github.com/aivrar/rocko-3d-studio) | Creative & Media | `v0.4.5` | 3D Asset Factory — PBR viewport, Ashen Engine, RaySynapse WebGPU, `TRELLIS.2`, `TripoSR`, `UniRig`, `Hunyuan3D-2` & `NeRFStudio` | [Wiki](https://github.com/aivrar/rocko-3d-studio/wiki) · [Releases](https://github.com/aivrar/rocko-3d-studio/releases) |
 | [**Rocko CAD Studio**](https://github.com/aivrar/rocko-cad-studio) | Creative & Media | `v0.3.5` | Parametric mechanical CAD & 3D printing workbench in mm — printability checks, OpenSCAD, CadQuery, FreeCAD & STL/OBJ | [Wiki](https://github.com/aivrar/rocko-cad-studio/wiki) · [Releases](https://github.com/aivrar/rocko-cad-studio/releases) |
 | [**Rocko Game Studio**](https://github.com/aivrar/rocko-game-studio) | Creative & Media | `v0.3.6` | Co-driven 2D & 3D playable game workbench — JS engine packs, Godot 4, Raea MP4 render & portable HTML5 export | [Wiki](https://github.com/aivrar/rocko-game-studio/wiki) · [Releases](https://github.com/aivrar/rocko-game-studio/releases) |
