@@ -2,6 +2,10 @@
 
 All notable releases of **Rocko App Manager** are documented here.
 
+## `v1.3.4`
+
+- **Catalog Sync (`Rocko DAW v2.1.2`):** Updated the 22-App MIT Ecosystem Catalog and documentation to reflect `Rocko DAW v2.1.2` (direct 1-click upstream installers for all 12 optional packs, VST3 pipe hardening, and zero-bloat neural critic `pylib/` loaders).
+
 ## `v1.3.3`
 
 - **Catalog Sync (`Rocko DAW v2.1.1`):** Updated the official catalog entry for **Rocko DAW** to `v2.1.1`.
