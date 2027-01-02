@@ -61,8 +61,8 @@ EXPECTED_WAVE10_VERSIONS = {
     "rocko-flow-studio": "0.1.1",
     "rocko-command-center": "0.1.1",
     "rocko-api-studio": "0.1.1",
-    "rocko-app-manager": "1.3.1",
-    "rocko-daw": "0.4.4",
+    "rocko-app-manager": "1.3.2",
+    "rocko-daw": "2.1.0",
     "rocko-3d-studio": "0.4.5",
     "rocko-cad-studio": "0.3.5",
     "rocko-game-studio": "0.3.6",
@@ -115,7 +115,7 @@ class AppManagerTests(unittest.TestCase):
 
         manifest = load_manifest_file(manifest_path, expected_app_id="rocko-app-manager")
         self.assertEqual(manifest.app_id, "rocko-app-manager")
-        self.assertEqual(manifest.version, "1.3.1")
+        self.assertEqual(manifest.version, "1.3.2")
         self.assertEqual(manifest.tier, 0)
         self.assertEqual(manifest.uses_rocko_components, ())
         self.assertFalse(manifest.isolate_from_shared)

@@ -2,6 +2,10 @@
 
 All notable releases of **Rocko App Manager** are documented here.
 
+## `v1.3.2`
+
+- **Catalog Sync (`Rocko DAW v2.1.0`):** Updated the official 22-App Ecosystem catalog entry for **Rocko DAW** to `v2.1.0` with its C99 studio DSP, 19-genre composer, elastic audio, modular off-`C:` packs, and closed-loop mastering summary.
+
 ## `v1.3.1`
 
 - **22-App Catalog Version Sync:** Updated all 22 official MIT app catalog entries to their latest release versions.

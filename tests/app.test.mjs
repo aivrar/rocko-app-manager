@@ -405,12 +405,12 @@ function issueTexts(elIssues) {
   return elIssues.children.map((c) => c.textContent);
 }
 
-test("version bumped cleanly to 1.3.1 across manifest, UI badge, and README", () => {
-  assert.equal(MANIFEST.version, "1.3.1");
-  assert.match(INDEX_HTML, /Rocko App Manager <span class="badge">v1\.3\.1<\/span>/);
-  assert.match(README_MD, /Releases \(<code>v1\.3\.1<\/code>\)/);
-  assert.match(README_MD, /\*\*Rocko App Manager\*\* \(`v1\.3\.1`\)/);
-  assert.match(README_MD, /\|\s*\*\*Rocko App Manager\*\* \*\(this app\)\*\s*\|\s*Dev & Ops\s*\|\s*`v1\.3\.1`\s*\|/);
+test("version bumped cleanly to 1.3.2 across manifest, UI badge, and README", () => {
+  assert.equal(MANIFEST.version, "1.3.2");
+  assert.match(INDEX_HTML, /Rocko App Manager <span class="badge">v1\.3\.2<\/span>/);
+  assert.match(README_MD, /Releases \(<code>v1\.3\.2<\/code>\)/);
+  assert.match(README_MD, /\*\*Rocko App Manager\*\* \(`v1\.3\.2`\)/);
+  assert.match(README_MD, /\|\s*\*\*Rocko App Manager\*\* \*\(this app\)\*\s*\|\s*Dev & Ops\s*\|\s*`v1\.3\.2`\s*\|/);
 });
 
 test("Defect 1: GPU/VRAM/timeout controls are visible on Tier 1 and never leak hidden into Tier 0/1", () => {
@@ -973,8 +973,8 @@ test("Wave 10: all 22 official catalog versions match exact Wave 10 release map"
     "rocko-flow-studio": "0.1.1",
     "rocko-command-center": "0.1.1",
     "rocko-api-studio": "0.1.1",
-    "rocko-app-manager": "1.3.1",
-    "rocko-daw": "0.4.4",
+    "rocko-app-manager": "1.3.2",
+    "rocko-daw": "2.1.0",
     "rocko-3d-studio": "0.4.5",
     "rocko-cad-studio": "0.3.5",
     "rocko-game-studio": "0.3.6",
