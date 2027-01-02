@@ -91,7 +91,7 @@ class AppManagerTests(unittest.TestCase):
             )
         except ImportError:
             self.assertEqual(raw_manifest["app_id"], "rocko-app-manager")
-            self.assertEqual(raw_manifest["version"], "1.3.1")
+            self.assertEqual(raw_manifest["version"], "1.3.2")
             self.assertEqual(raw_manifest["tier"], 0)
             self.assertEqual(raw_manifest["uses_rocko_components"], [])
             self.assertFalse(raw_manifest["isolate_from_shared"])
