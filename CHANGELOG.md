@@ -1,0 +1,15 @@
+# Changelog
+
+All notable releases of **Rocko App Manager** are documented here.
+
+## `v1.3.1`
+
+- **22-App Catalog Version Sync:** Updated all 22 official MIT app catalog entries to their latest release versions.
+- **Clean Recipe Switching in Visual App Builder:** Switching `creative-shared -> custom-python` or `wrap-github` clears `#b-components` and `component.use` cleanly (so `custom-python` is immediately valid with 0 issues), and switching to `blank-ui` clears `component.use` cleanly.
+- **Bridge Safety Guards & GitHub CI:** Guards outgoing `postMessage` payloads at `<= 256 KiB` (`262144` bytes) with clear user errors, clears `activeRequestId` via a safety timeout if the host never replies, and runs automated Python + Node CI on Linux.
+
+## `v1.3.0`
+
+- **Official 22-App MIT Ecosystem Catalog:** Browse all 22 official `aivrar/rocko-*` apps across 5 categories (`Creative & Media`, `Knowledge & Docs`, `Data & Research`, `Dev & Ops`, `AI & Training`) with instant search, category filter pills, 1-click **Copy Install Prompt for Rocko**, **Bookmark Repo**, and **Pin** actions.
+- **Official Skills Pack Reference:** Built-in reference card for [`aivrar/rocko-ops-efficiency-skills`](https://github.com/aivrar/rocko-ops-efficiency-skills) (6 MIT operational efficiency skills for Agent Rocko `v0.1.70+`) with 1-click import prompt & repo bookmarking.
+- **Zero-Bloat Tier 0 + Strict CSP & Automated Verification:** Stays strictly Tier 0 (`uses_rocko_components: []`, `isolate_from_shared: false`, zero venv), ships external `ui/styles.css` with strict CSP (zero inline JS/styles), and includes both Python (`tests/test_app_manager.py`) and Node (`tests/app.test.mjs`) automated test suites.

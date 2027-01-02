@@ -19,24 +19,13 @@
     <a href="https://agentrocko.com/"><strong>Website</strong></a> ·
     <a href="https://agentrocko.com/manual/"><strong>User Manual</strong></a> ·
     <a href="https://github.com/aivrar/rocko-app-manager/wiki"><strong>App Wiki</strong></a> ·
+    <a href="CHANGELOG.md"><strong>Changelog</strong></a> ·
     <a href="https://github.com/aivrar/rocko-app-manager/releases"><strong>Releases (<code>v1.3.1</code>)</strong></a> ·
     <a href="https://agentrocko.com/projects/#rocko-apps"><strong>All 22 Rocko Apps</strong></a>
   </p>
 </div>
 
 ---
-
-## What's New in `v1.3.1` (Wave 10 Ecosystem Sync & Bridge Hardening)
-
-- **Wave 10 22-App Catalog Sync:** Updated all 22 official MIT app catalog versions to their exact Wave 10 release versions.
-- **Clean Recipe Switching in Visual App Builder:** Switching `creative-shared -> custom-python` or `wrap-github` clears `#b-components` and `component.use` cleanly (so `custom-python` is immediately valid with 0 issues), and switching to `blank-ui` clears `component.use` cleanly.
-- **Bridge Safety Guards & GitHub CI:** Guards outgoing `postMessage` payloads at `<= 256 KiB` (`262144` bytes) with clear user errors, clears `activeRequestId` via a safety timeout if the host never replies, and runs automated Python + Node CI on Linux.
-
-## What's New in `v1.3.0` (22-App Official MIT Ecosystem Hub)
-
-- **Official 22-App MIT Ecosystem Catalog:** Browse all 22 official `aivrar/rocko-*` apps across 5 categories (`Creative & Media`, `Knowledge & Docs`, `Data & Research`, `Dev & Ops`, `AI & Training`) with instant search, category filter pills, 1-click **Copy Install Prompt for Rocko**, **Bookmark Repo**, and **Pin** actions.
-- **Official Skills Pack Reference:** Built-in reference card for [`aivrar/rocko-ops-efficiency-skills`](https://github.com/aivrar/rocko-ops-efficiency-skills) (6 MIT operational efficiency skills for Agent Rocko `v0.1.70+`) with 1-click import prompt & repo bookmarking.
-- **Zero-Bloat Tier 0 + Strict CSP & Automated Verification:** Stays strictly Tier 0 (`uses_rocko_components: []`, `isolate_from_shared: false`, zero venv), ships external `ui/styles.css` with strict CSP (zero inline JS/styles), and includes both Python (`tests/test_app_manager.py`) and Node (`tests/app.test.mjs`) automated test suites.
 
 ## What It Does
 
@@ -93,7 +82,7 @@ This app is built for [**Agent Rocko**](https://github.com/aivrar/AgentRocko) �
 
 ### Official Curated MIT Skill Packs ([`topic:agent-rocko-skill`](https://github.com/topics/agent-rocko-skill))
 
-- [**Rocko Operational Efficiency Skills (`aivrar/rocko-ops-efficiency-skills`)**](https://github.com/aivrar/rocko-ops-efficiency-skills) — 6 production operational skills for Agent Rocko `v0.1.70+`: high-concurrency orchestration, multi-provider quota & model routing, zero-bloat Rocko App authoring, dual-GPU VRAM lease hygiene, portable off-`C:` storage/recovery, and QA role strengthening.
+- [**Rocko Operational Efficiency Skills (`aivrar/rocko-ops-efficiency-skills`)**](https://github.com/aivrar/rocko-ops-efficiency-skills) — 6 production operational skills for Agent Rocko `v0.1.70+`: high-concurrency orchestration, multi-provider quota & model routing, zero-bloat Rocko App authoring, GPU VRAM lease hygiene, portable off-`C:` storage/recovery, and QA role strengthening.
 - Plus 6 domain skill packs (`v2.0.0` · `74` Deep Skills, `140` Lessons): [**GameDev**](https://github.com/aivrar/rocko-gamedev-skills), [**3D Blender**](https://github.com/aivrar/rocko-3d-blender-skills), [**Motion Video**](https://github.com/aivrar/rocko-motion-video-skills), [**UI Craft**](https://github.com/aivrar/rocko-ui-craft-skills), [**Gemini Dev**](https://github.com/aivrar/rocko-gemini-dev-skills), and [**Game Modding**](https://github.com/aivrar/rocko-game-modding-skills).
 
 > **Explore more:** [agentrocko.com](https://agentrocko.com/) · [User Manual](https://agentrocko.com/manual/) · [All Projects](https://agentrocko.com/projects/) · [Rocko Apps Guide](https://github.com/aivrar/AgentRocko/wiki/Rocko-Apps) · [Role & Skill Packs Guide](https://github.com/aivrar/AgentRocko/wiki/Role-and-Skill-Packs)
