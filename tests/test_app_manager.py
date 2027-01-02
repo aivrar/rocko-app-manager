@@ -1,9 +1,10 @@
-"""Automated contract, security, catalog, CSP, and syntax test suite for Rocko App Manager v1.3.1."""
+"""Automated contract, security, catalog, CSP, and syntax test suite for Rocko App Manager v1.4.0."""
 from __future__ import annotations
 
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import unittest
@@ -50,30 +51,44 @@ EXPECTED_CATEGORIES = (
 )
 
 
-EXPECTED_WAVE10_VERSIONS = {
-    "rocko-image-studio": "0.1.1",
-    "rocko-video-studio": "0.1.1",
-    "rocko-deck-studio": "0.1.1",
-    "rocko-web-studio": "0.1.1",
-    "rocko-board-studio": "0.1.1",
-    "rocko-research-studio": "0.1.1",
-    "rocko-data-studio": "0.1.1",
-    "rocko-flow-studio": "0.1.1",
-    "rocko-command-center": "0.1.1",
-    "rocko-api-studio": "0.1.1",
-    "rocko-app-manager": "1.3.5",
-    "rocko-daw": "2.1.3",
-    "rocko-3d-studio": "0.4.5",
-    "rocko-cad-studio": "0.3.5",
-    "rocko-game-studio": "0.3.6",
-    "rocko-motion-studio": "0.3.7",
-    "rocko-code-ide": "0.1.6",
-    "rocko-lora-studio": "0.3.1",
-    "rocko-talking-studio": "0.3.4",
-    "rocko-torrent": "0.1.7",
-    "rocko-train-studio": "0.2.6",
-    "rocko-model-arena": "0.2.1",
+EXPECTED_CATALOG_VERSIONS = {
+    "rocko-3d-studio": "0.5.0",
+    "rocko-api-studio": "0.1.2",
+    "rocko-app-manager": "1.4.0",
+    "rocko-board-studio": "0.1.2",
+    "rocko-cad-studio": "0.3.6",
+    "rocko-code-ide": "0.1.7",
+    "rocko-command-center": "0.1.2",
+    "rocko-data-studio": "0.1.2",
+    "rocko-daw": "2.2.0",
+    "rocko-deck-studio": "0.1.2",
+    "rocko-flow-studio": "0.1.2",
+    "rocko-game-studio": "0.4.0",
+    "rocko-image-studio": "0.1.2",
+    "rocko-lora-studio": "0.3.2",
+    "rocko-model-arena": "0.2.2",
+    "rocko-motion-studio": "0.4.0",
+    "rocko-research-studio": "0.1.2",
+    "rocko-talking-studio": "0.3.5",
+    "rocko-torrent": "0.1.8",
+    "rocko-train-studio": "0.2.7",
+    "rocko-video-studio": "0.1.2",
+    "rocko-web-studio": "0.1.2",
 }
+
+FORBIDDEN_INDIE_REPOS = (
+    "raea",
+    "ashen",
+    "ashen-engine",
+    "raysynapse",
+    "openmontage",
+    "bloodshot",
+    "gelatin",
+    "rigby2d",
+    "overtone",
+    "songeval",
+    "fakerybakery",
+)
 
 
 class AppManagerTests(unittest.TestCase):
@@ -91,7 +106,7 @@ class AppManagerTests(unittest.TestCase):
             )
         except ImportError:
             self.assertEqual(raw_manifest["app_id"], "rocko-app-manager")
-            self.assertEqual(raw_manifest["version"], "1.3.5")
+            self.assertEqual(raw_manifest["version"], "1.4.0")
             self.assertEqual(raw_manifest["tier"], 0)
             self.assertEqual(raw_manifest["uses_rocko_components"], [])
             self.assertFalse(raw_manifest["isolate_from_shared"])
@@ -115,7 +130,7 @@ class AppManagerTests(unittest.TestCase):
 
         manifest = load_manifest_file(manifest_path, expected_app_id="rocko-app-manager")
         self.assertEqual(manifest.app_id, "rocko-app-manager")
-        self.assertEqual(manifest.version, "1.3.5")
+        self.assertEqual(manifest.version, "1.4.0")
         self.assertEqual(manifest.tier, 0)
         self.assertEqual(manifest.uses_rocko_components, ())
         self.assertFalse(manifest.isolate_from_shared)
@@ -206,14 +221,37 @@ class AppManagerTests(unittest.TestCase):
             self.assertIn(app_id, readme_md, f"Missing {app_id} in README.md")
             self.assertIn(app_id, skill_md, f"Missing {app_id} in docs/SKILL.md")
 
-        # Verify exact count of catalog entries equals 22 and versions match Wave 10
+        # Verify exact count of catalog entries equals 22 and versions match fleet catalog
         id_matches = re.findall(r'id:\s*"(rocko-[a-z0-9-]+)"', app_js)
         self.assertEqual(len(id_matches), 22, f"Expected 22 catalog entries, found {len(id_matches)}")
         self.assertEqual(set(id_matches), set(OFFICIAL_22_APPS))
         entry_versions = dict(
             re.findall(r'id:\s*"(rocko-[a-z0-9-]+)"[\s\S]{0,220}?version:\s*"([^"]+)"', app_js)
         )
-        self.assertEqual(entry_versions, EXPECTED_WAVE10_VERSIONS)
+        self.assertEqual(entry_versions, EXPECTED_CATALOG_VERSIONS)
+        semver_re = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$")
+        for app_id, ver in entry_versions.items():
+            self.assertRegex(ver, semver_re, f"Invalid semver for {app_id}: {ver}")
+
+        # Verify ZERO removed third-party indie repo mentions in active catalog/UI/docs
+        for doc_name, text in (
+            ("ui/app.js", app_js),
+            ("ui/index.html", index_html),
+            ("README.md", readme_md),
+            ("docs/SKILL.md", skill_md),
+        ):
+            lower = text.lower()
+            for term in FORBIDDEN_INDIE_REPOS:
+                self.assertNotIn(term, lower, f"Removed indie repo {term!r} found in {doc_name}")
+
+        # Verify zero hardcoded hardware claims or internal wave jargon in user-facing docs
+        for doc_name, text in (
+            ("ui/index.html", index_html),
+            ("README.md", readme_md),
+            ("docs/SKILL.md", skill_md),
+        ):
+            self.assertNotRegex(text, re.compile(r"dual-gpu", re.I), f"Hardcoded hardware claim in {doc_name}")
+        self.assertNotRegex(readme_md, re.compile(r"\bwave\s+(?:\d+|[abc])\b", re.I), "Internal wave jargon in README.md")
 
         for category in EXPECTED_CATEGORIES:
             self.assertIn(f'"{category}"', app_js, f"Missing category {category} in ui/app.js")
@@ -256,18 +294,29 @@ class AppManagerTests(unittest.TestCase):
             re.search(r"<script\b(?![^>]*\bsrc=)[^>]*>", index_html, re.I),
             "Inline <script> tag found in ui/index.html",
         )
+        self.assertIsNone(
+            re.search(r"<(?:script|link)\b[^>]+https?://", index_html, re.I),
+            "External CDN URL found in ui/index.html",
+        )
 
         for forbidden in ("innerHTML", "outerHTML", "eval(", "new Function", ".style."):
             self.assertNotIn(forbidden, app_js, f"Forbidden pattern {forbidden!r} found in ui/app.js")
 
     def test_node_syntax_check_and_js_test_suite(self) -> None:
-        for js_file in sorted((APP_ROOT / "ui").glob("*.js")):
-            proc = subprocess.run(["node", "--check", str(js_file)], capture_output=True, encoding="utf-8")
-            self.assertEqual(proc.returncode, 0, f"node --check failed for {js_file.name}: {proc.stderr}")
-
+        js_files = sorted((APP_ROOT / "ui").glob("*.js"))
+        self.assertTrue(js_files, "Expected at least one JS file in ui/")
         mjs_test = APP_ROOT / "tests" / "app.test.mjs"
         self.assertTrue(mjs_test.is_file(), "Missing Node regression suite")
-        proc = subprocess.run(["node", "--test", str(mjs_test)], capture_output=True, encoding="utf-8")
+
+        node_bin = shutil.which("node") or shutil.which("nodejs")
+        if not node_bin:
+            self.skipTest("node runtime is not installed in this environment")
+
+        for js_file in js_files:
+            proc = subprocess.run([node_bin, "--check", str(js_file)], capture_output=True, encoding="utf-8")
+            self.assertEqual(proc.returncode, 0, f"node --check failed for {js_file.name}: {proc.stderr}")
+
+        proc = subprocess.run([node_bin, "--test", str(mjs_test)], capture_output=True, encoding="utf-8")
         self.assertEqual(proc.returncode, 0, f"node --test failed:\n{proc.stdout}\n{proc.stderr}")
 
 

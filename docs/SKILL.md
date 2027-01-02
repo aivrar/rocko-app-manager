@@ -24,7 +24,7 @@ The **22-App Ecosystem** Canvas tab indexes all 22 official `aivrar/rocko-*` MIT
 - **Data & Research (2):** `rocko-research-studio`, `rocko-data-studio`
 - **Dev & Ops (6):** `rocko-app-manager`, `rocko-code-ide`, `rocko-torrent`, `rocko-flow-studio`, `rocko-command-center`, `rocko-api-studio`
 - **AI & Training (3):** `rocko-lora-studio`, `rocko-train-studio`, `rocko-model-arena`
-- **Official Operational Efficiency Skills Pack:** `aivrar/rocko-ops-efficiency-skills` (6 MIT skills for Agent Rocko `v0.1.70+`: concurrency, quota routing, zero-bloat app authoring, dual-GPU VRAM hygiene, off-C: storage/recovery, and QA role strengthening)
+- **Official Operational Efficiency Skills Pack:** `aivrar/rocko-ops-efficiency-skills` (6 MIT skills for Agent Rocko `v0.1.70+`: concurrency, quota routing, zero-bloat app authoring, GPU VRAM hygiene, off-C: storage/recovery, and QA role strengthening)
 
 Bookmarking or pinning an entry in Rocko App Manager only updates the shared shortlist — actual installation still goes through Agent Rocko's authorized **Apps → Discover** / `application.apps.actions` or **Work → Skills** flow.
 

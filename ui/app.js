@@ -38,29 +38,29 @@ const OFFICIAL_APPS = [
     id: "rocko-daw",
     name: "Rocko DAW",
     repo: "aivrar/rocko-daw",
-    version: "2.1.3",
+    version: "2.2.0",
     tier: 2,
     category: "Creative & Media",
     isNew: false,
-    summary: "Pro multi-track DAW with native C99 studio DSP, 19 genres, elastic audio, modular off-C: instrument/AI packs, full-song AI critic, and closed-loop mastering.",
-    tags: ["audio", "music", "midi", "synth", "fluidsynth", "ace-step", "dsp", "mastering"],
+    summary: "Pro multi-track DAW with native MIT 48 kHz mastering & C99 DSP kernel, 19 genres, elastic audio, 12 optional off-C: packs, and CC-BY-4.0 Audiobox Aesthetics critic.",
+    tags: ["audio", "music", "midi", "synth", "fluidsynth", "ace-step", "dsp", "mastering", "audiobox"],
   },
   {
     id: "rocko-3d-studio",
     name: "Rocko 3D Studio",
     repo: "aivrar/rocko-3d-studio",
-    version: "0.4.5",
+    version: "0.5.0",
     tier: 2,
     category: "Creative & Media",
     isNew: false,
-    summary: "3D Asset Factory with PBR viewport, Ashen Engine, RaySynapse WebGPU, TRELLIS.2, TripoSR, UniRig, Hunyuan3D-2, HY-Motion, and NeRFStudio.",
-    tags: ["3d", "glb", "pbr", "trellis", "ashen", "webgpu"],
+    summary: "3D Asset Factory with native MIT rocko_renderer & WebGL2 PBR rocko_viewport, LOD budget analyzer, and optional TRELLIS.2, TripoSR, UniRig, Hunyuan3D-2, HY-Motion & NeRFStudio.",
+    tags: ["3d", "glb", "pbr", "webgl2", "rocko-renderer", "trellis", "hunyuan3d"],
   },
   {
     id: "rocko-cad-studio",
     name: "Rocko CAD Studio",
     repo: "aivrar/rocko-cad-studio",
-    version: "0.3.5",
+    version: "0.3.6",
     tier: 2,
     category: "Creative & Media",
     isNew: false,
@@ -71,29 +71,29 @@ const OFFICIAL_APPS = [
     id: "rocko-game-studio",
     name: "Rocko Game Studio",
     repo: "aivrar/rocko-game-studio",
-    version: "0.3.6",
+    version: "0.4.0",
     tier: 2,
     category: "Creative & Media",
     isNew: false,
-    summary: "Co-driven 2D & 3D game workbench with portable HTML5 exports and 1-click bridges for Raea, Godot 4, RaySynapse WebGPU, and JS engine packs.",
-    tags: ["game", "threejs", "godot", "phaser", "html5", "raea"],
+    summary: "Co-driven 2D & 3D game workbench with native MIT rocko_3d WebGL2 PBR export, rocko_trailer promo renderer, portable HTML5 builds, and optional Godot 4, Three, PlayCanvas, Phaser & Rapier.",
+    tags: ["game", "rocko-3d", "rocko-trailer", "threejs", "playcanvas", "phaser", "rapier", "godot", "html5"],
   },
   {
     id: "rocko-motion-studio",
     name: "Rocko Motion Studio",
     repo: "aivrar/rocko-motion-studio",
-    version: "0.3.7",
+    version: "0.4.0",
     tier: 2,
     category: "Creative & Media",
     isNew: false,
-    summary: "Code-first 60 FPS motion graphics, explainers, and launch video studio with beat-synced timelines, Brand Kits, and VME handoff.",
-    tags: ["motion", "video", "animation", "vme", "raea"],
+    summary: "Code-first 60 FPS motion graphics & launch video workbench with native MIT rocko_motion, rocko_3d, rocko_montage & rocko_capture engines, zero external downloads, and offline privacy.",
+    tags: ["motion", "video", "animation", "rocko-motion", "rocko-montage", "rocko-capture", "rocko-3d", "offline"],
   },
   {
     id: "rocko-talking-studio",
     name: "Rocko Talking Studio",
     repo: "aivrar/rocko-talking-studio",
-    version: "0.3.4",
+    version: "0.3.5",
     tier: 2,
     category: "Creative & Media",
     isNew: false,
@@ -104,7 +104,7 @@ const OFFICIAL_APPS = [
     id: "rocko-image-studio",
     name: "Rocko Image Studio",
     repo: "aivrar/rocko-image-studio",
-    version: "0.1.1",
+    version: "0.1.2",
     tier: 2,
     category: "Creative & Media",
     isNew: true,
@@ -115,7 +115,7 @@ const OFFICIAL_APPS = [
     id: "rocko-video-studio",
     name: "Rocko Video Studio",
     repo: "aivrar/rocko-video-studio",
-    version: "0.1.1",
+    version: "0.1.2",
     tier: 2,
     category: "Creative & Media",
     isNew: true,
@@ -128,7 +128,7 @@ const OFFICIAL_APPS = [
     id: "rocko-deck-studio",
     name: "Rocko Deck Studio",
     repo: "aivrar/rocko-deck-studio",
-    version: "0.1.1",
+    version: "0.1.2",
     tier: 2,
     category: "Knowledge & Docs",
     isNew: true,
@@ -139,7 +139,7 @@ const OFFICIAL_APPS = [
     id: "rocko-web-studio",
     name: "Rocko Web Studio",
     repo: "aivrar/rocko-web-studio",
-    version: "0.1.1",
+    version: "0.1.2",
     tier: 2,
     category: "Knowledge & Docs",
     isNew: true,
@@ -150,7 +150,7 @@ const OFFICIAL_APPS = [
     id: "rocko-board-studio",
     name: "Rocko Board Studio",
     repo: "aivrar/rocko-board-studio",
-    version: "0.1.1",
+    version: "0.1.2",
     tier: 2,
     category: "Knowledge & Docs",
     isNew: true,
@@ -163,7 +163,7 @@ const OFFICIAL_APPS = [
     id: "rocko-research-studio",
     name: "Rocko Research Studio",
     repo: "aivrar/rocko-research-studio",
-    version: "0.1.1",
+    version: "0.1.2",
     tier: 2,
     category: "Data & Research",
     isNew: true,
@@ -174,7 +174,7 @@ const OFFICIAL_APPS = [
     id: "rocko-data-studio",
     name: "Rocko Data Studio",
     repo: "aivrar/rocko-data-studio",
-    version: "0.1.1",
+    version: "0.1.2",
     tier: 2,
     category: "Data & Research",
     isNew: true,
@@ -187,7 +187,7 @@ const OFFICIAL_APPS = [
     id: "rocko-app-manager",
     name: "Rocko App Manager",
     repo: "aivrar/rocko-app-manager",
-    version: "1.3.5",
+    version: "1.4.0",
     tier: 0,
     category: "Dev & Ops",
     isNew: false,
@@ -198,7 +198,7 @@ const OFFICIAL_APPS = [
     id: "rocko-code-ide",
     name: "Rocko Code IDE",
     repo: "aivrar/rocko-code-ide",
-    version: "0.1.6",
+    version: "0.1.7",
     tier: 2,
     category: "Dev & Ops",
     isNew: false,
@@ -209,7 +209,7 @@ const OFFICIAL_APPS = [
     id: "rocko-torrent",
     name: "Rocko Torrent",
     repo: "aivrar/rocko-torrent",
-    version: "0.1.7",
+    version: "0.1.8",
     tier: 2,
     category: "Dev & Ops",
     isNew: false,
@@ -220,7 +220,7 @@ const OFFICIAL_APPS = [
     id: "rocko-flow-studio",
     name: "Rocko Flow Studio",
     repo: "aivrar/rocko-flow-studio",
-    version: "0.1.1",
+    version: "0.1.2",
     tier: 2,
     category: "Dev & Ops",
     isNew: true,
@@ -231,7 +231,7 @@ const OFFICIAL_APPS = [
     id: "rocko-command-center",
     name: "Rocko Command Center",
     repo: "aivrar/rocko-command-center",
-    version: "0.1.1",
+    version: "0.1.2",
     tier: 2,
     category: "Dev & Ops",
     isNew: true,
@@ -242,7 +242,7 @@ const OFFICIAL_APPS = [
     id: "rocko-api-studio",
     name: "Rocko API Studio",
     repo: "aivrar/rocko-api-studio",
-    version: "0.1.1",
+    version: "0.1.2",
     tier: 2,
     category: "Dev & Ops",
     isNew: true,
@@ -255,7 +255,7 @@ const OFFICIAL_APPS = [
     id: "rocko-lora-studio",
     name: "Rocko LoRA Studio",
     repo: "aivrar/rocko-lora-studio",
-    version: "0.3.1",
+    version: "0.3.2",
     tier: 2,
     category: "AI & Training",
     isNew: false,
@@ -266,7 +266,7 @@ const OFFICIAL_APPS = [
     id: "rocko-train-studio",
     name: "Rocko Train Studio",
     repo: "aivrar/rocko-train-studio",
-    version: "0.2.6",
+    version: "0.2.7",
     tier: 2,
     category: "AI & Training",
     isNew: false,
@@ -277,7 +277,7 @@ const OFFICIAL_APPS = [
     id: "rocko-model-arena",
     name: "Rocko Model Arena",
     repo: "aivrar/rocko-model-arena",
-    version: "0.2.1",
+    version: "0.2.2",
     tier: 2,
     category: "AI & Training",
     isNew: false,
@@ -299,6 +299,12 @@ const inFlightInvokes = new Map();
 const mutationQueue = [];
 let activeRequestId = null;
 let activeRequestTimer = null;
+let syncInFlight = false;
+let syncRequestId = null;
+let syncRequestTimer = null;
+let pendingSync = false;
+let noteSyncDeferred = false;
+let noteDirty = false;
 let requestSeq = 0;
 let currentState = {
   pinned_apps: ["rocko-app-manager"],
@@ -445,8 +451,76 @@ function clearActiveRequestTimer() {
   }
 }
 
+function clearSyncRequestTimer() {
+  if (syncRequestTimer !== null) {
+    clearTimeout(syncRequestTimer);
+    syncRequestTimer = null;
+  }
+}
+
+function isWindowFocused() {
+  return typeof document.hasFocus === "function" ? document.hasFocus() : true;
+}
+
+function isActivelyEditingNote() {
+  return Boolean(noteInput && document.activeElement === noteInput && isWindowFocused());
+}
+
+function flushDeferredNoteSync() {
+  if (!noteSyncDeferred || noteDirty || isActivelyEditingNote()) return;
+  noteInput.value = currentState.workspace_note;
+  noteSyncDeferred = false;
+}
+
+function requestReadOnlySync() {
+  if (!sessionNonce) return;
+  if (syncInFlight || activeRequestId !== null) {
+    pendingSync = true;
+    return;
+  }
+  const requestId = nextRequestId();
+  const payload = {
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "app.invoke",
+    app_id: APP_ID,
+    session_nonce: sessionNonce,
+    request_id: requestId,
+    tool: "get_workspace_state",
+    arguments: {},
+  };
+  inFlightInvokes.set(requestId, "get_workspace_state");
+  syncInFlight = true;
+  syncRequestId = requestId;
+  pendingSync = false;
+  try {
+    window.parent.postMessage(payload, hostOrigin);
+  } catch (err) {
+    inFlightInvokes.delete(requestId);
+    syncInFlight = false;
+    syncRequestId = null;
+    clearSyncRequestTimer();
+    setAllStatuses(`Error: ${(err && err.message) || "Could not refresh state from Rocko host."}`);
+    return;
+  }
+  clearSyncRequestTimer();
+  syncRequestTimer = setTimeout(() => {
+    if (syncRequestId !== requestId) return;
+    syncRequestTimer = null;
+    inFlightInvokes.delete(requestId);
+    syncInFlight = false;
+    syncRequestId = null;
+    pendingSync = false;
+    setAllStatuses("Error: Timed out refreshing workspace state.");
+    drainMutationQueue();
+  }, INVOKE_TIMEOUT_MS);
+  if (syncRequestTimer && typeof syncRequestTimer.unref === "function") {
+    syncRequestTimer.unref();
+  }
+}
+
 function drainMutationQueue() {
-  if (!sessionNonce || activeRequestId !== null) return;
+  if (!sessionNonce || activeRequestId !== null || syncInFlight) return;
   while (mutationQueue.length > 0 && activeRequestId === null) {
     const job = mutationQueue.shift();
     const args = typeof job.argsOrBuilder === "function" ? job.argsOrBuilder(currentState) : job.argsOrBuilder;
@@ -505,6 +579,9 @@ function drainMutationQueue() {
       activeRequestTimer.unref();
     }
     break;
+  }
+  if (activeRequestId === null && !syncInFlight && pendingSync) {
+    requestReadOnlySync();
   }
 }
 
@@ -1354,8 +1431,11 @@ function renderAll() {
   renderSavedBlueprints();
   renderActivity();
   renderBuilder();
-  if (document.activeElement !== noteInput) {
+  if (!noteDirty && !isActivelyEditingNote()) {
     noteInput.value = currentState.workspace_note;
+    noteSyncDeferred = false;
+  } else if (noteInput.value !== currentState.workspace_note) {
+    noteSyncDeferred = true;
   }
 }
 
@@ -1556,6 +1636,18 @@ pinForm.addEventListener("submit", (e) => {
   }
 });
 
+noteInput.addEventListener("input", () => {
+  noteDirty = noteInput.value !== currentState.workspace_note;
+});
+
+noteInput.addEventListener("blur", () => {
+  flushDeferredNoteSync();
+});
+
+window.addEventListener("blur", () => {
+  flushDeferredNoteSync();
+});
+
 saveNoteBtn.addEventListener("click", () => {
   const note = noteInput.value;
   if (note.length > MAX_WORKSPACE_NOTE_LEN) {
@@ -1644,6 +1736,12 @@ window.addEventListener("message", (event) => {
     mutationQueue.length = 0;
     activeRequestId = null;
     clearActiveRequestTimer();
+    syncInFlight = false;
+    syncRequestId = null;
+    pendingSync = false;
+    noteSyncDeferred = false;
+    noteDirty = false;
+    clearSyncRequestTimer();
     stateRevision = msg.state_revision || 1;
     currentState = normalizeState(msg.initial_state);
     recentActivity = Array.isArray(msg.recent_activity) ? msg.recent_activity : [];
@@ -1659,6 +1757,22 @@ window.addEventListener("message", (event) => {
     if (!requestId || !inFlightInvokes.has(requestId)) return;
     const invokedTool = inFlightInvokes.get(requestId) || msg.tool || "";
     inFlightInvokes.delete(requestId);
+    if (invokedTool === "get_workspace_state") {
+      if (syncRequestId === requestId) {
+        syncInFlight = false;
+        syncRequestId = null;
+        clearSyncRequestTimer();
+      }
+      stateRevision = msg.state_revision || stateRevision;
+      currentState = normalizeState(msg.result);
+      if (Array.isArray(msg.recent_activity)) recentActivity = msg.recent_activity;
+      const who = (msg.actor && msg.actor.label) || "Host";
+      pillEl.textContent = `Updated by ${who} · rev ${stateRevision}`;
+      setAllStatuses(`Synced (rev ${stateRevision})`);
+      renderAll();
+      drainMutationQueue();
+      return;
+    }
     if (activeRequestId === requestId) {
       activeRequestId = null;
       clearActiveRequestTimer();
@@ -1666,6 +1780,10 @@ window.addEventListener("message", (event) => {
     stateRevision = msg.state_revision || stateRevision;
     const wasReset = invokedTool === "reset_workspace_state";
     currentState = normalizeState(msg.result, { isReset: wasReset });
+    if (wasReset || noteInput.value === currentState.workspace_note) {
+      noteDirty = false;
+      noteSyncDeferred = false;
+    }
     if (Array.isArray(msg.recent_activity)) recentActivity = msg.recent_activity;
     const who = (msg.actor && msg.actor.label) || "You";
     pillEl.textContent = `${who} · rev ${stateRevision}`;
@@ -1680,29 +1798,54 @@ window.addEventListener("message", (event) => {
     drainMutationQueue();
   } else if (msg.type === "host.state.changed") {
     stateRevision = msg.state_revision || stateRevision;
-    currentState = normalizeState(msg.state, { isReset: msg.tool === "reset_workspace_state" });
     if (Array.isArray(msg.recent_activity)) recentActivity = msg.recent_activity;
     const who = (msg.actor && msg.actor.label) || "Host";
-    pillEl.textContent = `Updated by ${who} · rev ${stateRevision}`;
-    setAllStatuses(`Synced from ${who} (rev ${stateRevision})`);
-    renderAll();
-    drainMutationQueue();
+    const hasInlineState =
+      (msg.state !== null && msg.state !== undefined && typeof msg.state === "object") ||
+      msg.tool === "reset_workspace_state";
+    if (hasInlineState) {
+      currentState = normalizeState(msg.state, { isReset: msg.tool === "reset_workspace_state" });
+      pendingSync = false;
+      pillEl.textContent = `Updated by ${who} · rev ${stateRevision}`;
+      setAllStatuses(`Synced from ${who} (rev ${stateRevision})`);
+      renderAll();
+      drainMutationQueue();
+    } else {
+      pillEl.textContent = `Updated by ${who} · rev ${stateRevision}`;
+      setAllStatuses(`Syncing from ${who} (rev ${stateRevision})...`);
+      requestReadOnlySync();
+    }
   } else if (msg.type === "host.invoke.error") {
     const requestId = typeof msg.request_id === "string" ? msg.request_id : "";
+    let wasSyncError = false;
     if (requestId) {
       if (!inFlightInvokes.has(requestId)) return;
+      wasSyncError = inFlightInvokes.get(requestId) === "get_workspace_state";
       inFlightInvokes.delete(requestId);
       if (activeRequestId === requestId) {
         activeRequestId = null;
         clearActiveRequestTimer();
       }
+      if (syncRequestId === requestId) {
+        syncInFlight = false;
+        syncRequestId = null;
+        pendingSync = false;
+        clearSyncRequestTimer();
+      }
     } else if (activeRequestId !== null) {
       inFlightInvokes.delete(activeRequestId);
       activeRequestId = null;
       clearActiveRequestTimer();
+    } else if (syncRequestId !== null) {
+      wasSyncError = true;
+      inFlightInvokes.delete(syncRequestId);
+      syncInFlight = false;
+      syncRequestId = null;
+      pendingSync = false;
+      clearSyncRequestTimer();
     }
     setAllStatuses(`Error: ${msg.message || msg.code}`);
-    if (msg.code !== "apps.revision_conflict") {
+    if (wasSyncError || msg.code !== "apps.revision_conflict") {
       drainMutationQueue();
     }
   }

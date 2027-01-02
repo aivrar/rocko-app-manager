@@ -10,6 +10,8 @@ const MANIFEST = JSON.parse(readFileSync(path.join(ROOT, "rocko-app.json"), "utf
 const INDEX_HTML = readFileSync(path.join(ROOT, "ui", "index.html"), "utf8");
 const APP_JS = readFileSync(path.join(ROOT, "ui", "app.js"), "utf8");
 const README_MD = readFileSync(path.join(ROOT, "README.md"), "utf8");
+const SKILL_MD = readFileSync(path.join(ROOT, "docs", "SKILL.md"), "utf8");
+const MANIFEST_BYTES = readFileSync(path.join(ROOT, "rocko-app.json")).byteLength;
 
 const SAVE_STATE_SCHEMA = MANIFEST.tools.find((t) => t.name === "save_workspace_state").input_schema;
 
@@ -307,6 +309,10 @@ function createHarness(clipboard, timers = {}) {
 
   const documentObj = {
     activeElement: null,
+    _hasFocus: true,
+    hasFocus() {
+      return this._hasFocus;
+    },
     getElementById(id) {
       return byId.get(id) || null;
     },
@@ -384,6 +390,15 @@ function createHarness(clipboard, timers = {}) {
   return {
     root,
     byId,
+    document: documentObj,
+    window: windowObj,
+    dispatchWindowEvent(type) {
+      const handlers = windowListeners.get(type) || [];
+      for (const fn of handlers) fn({ type });
+    },
+    setWindowFocus(focused) {
+      documentObj._hasFocus = Boolean(focused);
+    },
     el: (id) => byId.get(id),
     recipeBtn: (name) => root.querySelectorAll("[data-recipe]").find((b) => b.dataset.recipe === name),
     postedMessages,
@@ -405,12 +420,15 @@ function issueTexts(elIssues) {
   return elIssues.children.map((c) => c.textContent);
 }
 
-test("version bumped cleanly to 1.3.5 across manifest, UI badge, and README", () => {
-  assert.equal(MANIFEST.version, "1.3.5");
-  assert.match(INDEX_HTML, /Rocko App Manager <span class="badge">v1\.3\.5<\/span>/);
-  assert.match(README_MD, /Releases \(<code>v1\.3\.5<\/code>\)/);
-  assert.match(README_MD, /\*\*Rocko App Manager\*\* \(`v1\.3\.5`\)/);
-  assert.match(README_MD, /\|\s*\*\*Rocko App Manager\*\* \*\(this app\)\*\s*\|\s*Dev & Ops\s*\|\s*`v1\.3\.5`\s*\|/);
+test("version bumped cleanly to 1.4.0 across manifest, UI badge, and README", () => {
+  assert.equal(MANIFEST.version, "1.4.0");
+  assert.ok(MANIFEST_BYTES <= 65536, `rocko-app.json size ${MANIFEST_BYTES} exceeds 65536 bytes`);
+  assert.equal(MANIFEST.tier, 0);
+  assert.equal(MANIFEST.python, undefined);
+  assert.match(INDEX_HTML, /Rocko App Manager <span class="badge">v1\.4\.0<\/span>/);
+  assert.match(README_MD, /Releases \(<code>v1\.4\.0<\/code>\)/);
+  assert.match(README_MD, /\*\*Rocko App Manager\*\* \(`v1\.4\.0`\)/);
+  assert.match(README_MD, /\|\s*\*\*Rocko App Manager\*\* \*\(this app\)\*\s*\|\s*Dev & Ops\s*\|\s*`v1\.4\.0`\s*\|/);
 });
 
 test("Defect 1: GPU/VRAM/timeout controls are visible on Tier 1 and never leak hidden into Tier 0/1", () => {
@@ -961,31 +979,32 @@ test("skills import survives clipboard denial and malformed activity", async () 
   h.assertAllSavedPayloadsMatchSchema();
 });
 
-test("Wave 10: all 22 official catalog versions match exact Wave 10 release map", () => {
+test("Official 22-app catalog versions match exact v1.4.0 fleet release map and valid semver", () => {
   const expected = {
-    "rocko-image-studio": "0.1.1",
-    "rocko-video-studio": "0.1.1",
-    "rocko-deck-studio": "0.1.1",
-    "rocko-web-studio": "0.1.1",
-    "rocko-board-studio": "0.1.1",
-    "rocko-research-studio": "0.1.1",
-    "rocko-data-studio": "0.1.1",
-    "rocko-flow-studio": "0.1.1",
-    "rocko-command-center": "0.1.1",
-    "rocko-api-studio": "0.1.1",
-    "rocko-app-manager": "1.3.5",
-    "rocko-daw": "2.1.3",
-    "rocko-3d-studio": "0.4.5",
-    "rocko-cad-studio": "0.3.5",
-    "rocko-game-studio": "0.3.6",
-    "rocko-motion-studio": "0.3.7",
-    "rocko-code-ide": "0.1.6",
-    "rocko-lora-studio": "0.3.1",
-    "rocko-talking-studio": "0.3.4",
-    "rocko-torrent": "0.1.7",
-    "rocko-train-studio": "0.2.6",
-    "rocko-model-arena": "0.2.1",
+    "rocko-3d-studio": "0.5.0",
+    "rocko-api-studio": "0.1.2",
+    "rocko-app-manager": "1.4.0",
+    "rocko-board-studio": "0.1.2",
+    "rocko-cad-studio": "0.3.6",
+    "rocko-code-ide": "0.1.7",
+    "rocko-command-center": "0.1.2",
+    "rocko-data-studio": "0.1.2",
+    "rocko-daw": "2.2.0",
+    "rocko-deck-studio": "0.1.2",
+    "rocko-flow-studio": "0.1.2",
+    "rocko-game-studio": "0.4.0",
+    "rocko-image-studio": "0.1.2",
+    "rocko-lora-studio": "0.3.2",
+    "rocko-model-arena": "0.2.2",
+    "rocko-motion-studio": "0.4.0",
+    "rocko-research-studio": "0.1.2",
+    "rocko-talking-studio": "0.3.5",
+    "rocko-torrent": "0.1.8",
+    "rocko-train-studio": "0.2.7",
+    "rocko-video-studio": "0.1.2",
+    "rocko-web-studio": "0.1.2",
   };
+  const semverRe = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
   const h = createHarness();
   h.initSession();
   const seen = new Map();
@@ -994,12 +1013,233 @@ test("Wave 10: all 22 official catalog versions match exact Wave 10 release map"
     const prompt = h.el("catalog-status-line").textContent;
     const m = prompt.match(/\((rocko-[a-z0-9-]+), v([0-9]+\.[0-9]+\.[0-9]+)\)/);
     assert.ok(m, `Expected app id & version in prompt: ${prompt}`);
+    assert.match(m[2], semverRe, `Invalid semver for ${m[1]}: ${m[2]}`);
     seen.set(m[1], m[2]);
   }
   assert.equal(seen.size, 22);
   for (const [id, ver] of Object.entries(expected)) {
     assert.equal(seen.get(id), ver, `Version mismatch for ${id}`);
   }
+});
+
+test("Catalog, UI, and docs contain zero removed third-party indie repo names and obey strict CSP", () => {
+  const forbiddenIndieRepos = [
+    "raea",
+    "ashen",
+    "ashen-engine",
+    "raysynapse",
+    "openmontage",
+    "bloodshot",
+    "gelatin",
+    "rigby2d",
+    "overtone",
+    "songeval",
+    "fakerybakery",
+  ];
+  const h = createHarness();
+  h.initSession();
+  const cardTexts = h.el("catalog-grid").children.map((card) => {
+    const collect = (node) =>
+      (node.textContent || "") + " " + (node.children || []).map(collect).join(" ");
+    return collect(card);
+  });
+  const catalogSection = APP_JS.slice(APP_JS.indexOf("const OFFICIAL_APPS"), APP_JS.indexOf("const OFFICIAL_OPS_SKILLS_PACK"));
+  const targets = [
+    ["rendered catalog cards", cardTexts.join("\n")],
+    ["ui/app.js OFFICIAL_APPS", catalogSection],
+    ["ui/index.html", INDEX_HTML],
+    ["README.md", README_MD],
+    ["docs/SKILL.md", SKILL_MD],
+  ];
+  for (const [label, text] of targets) {
+    const lower = text.toLowerCase();
+    for (const term of forbiddenIndieRepos) {
+      assert.equal(lower.includes(term), false, `Removed indie repo "${term}" found in ${label}`);
+    }
+  }
+
+  // Verify strict CSP & zero external CDN URLs in ui/index.html
+  assert.match(INDEX_HTML, /http-equiv="Content-Security-Policy"/i);
+  assert.doesNotMatch(INDEX_HTML, /<style\b/i);
+  assert.doesNotMatch(INDEX_HTML, /\bstyle\s*=/i);
+  assert.doesNotMatch(INDEX_HTML, /\bon[a-z]+\s*=/i);
+  assert.doesNotMatch(INDEX_HTML, /<(?:script|link)\b[^>]+https?:\/\//i);
+  assert.equal(APP_JS.includes("innerHTML"), false);
+  assert.equal(APP_JS.includes("outerHTML"), false);
+  assert.doesNotMatch(README_MD, /\bwave\s+\d+\b|\bwave\s+[abc]\b/i);
+  assert.doesNotMatch(README_MD, /dual-gpu/i);
+  assert.doesNotMatch(INDEX_HTML, /dual-gpu/i);
+  assert.doesNotMatch(SKILL_MD, /dual-gpu/i);
+});
+
+test("host.state.changed live-sync respects document.hasFocus(), non-sticky controls, and coalesced read-only pendingSync", () => {
+  const h = createHarness();
+  const nonce = h.initSession({
+    revision: 1,
+    initialState: {
+      pinned_apps: ["rocko-app-manager"],
+      bookmarks: [],
+      blueprints: [],
+      workspace_note: "Initial note",
+    },
+  });
+
+  const noteInput = h.el("note-input");
+  const kindInput = h.el("kind-input");
+  const catalogSearch = h.el("catalog-search");
+  const isolateCb = h.el("b-isolate");
+
+  // 1) Active typing in noteInput while focused keeps unsaved user draft, while pins sync live with 0 extra invokes.
+  h.document.activeElement = noteInput;
+  h.setWindowFocus(true);
+  noteInput.value = "Drafting live";
+  noteInput.dispatchEvent({ type: "input" });
+
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.state.changed",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    state_revision: 2,
+    state: {
+      pinned_apps: ["rocko-app-manager", "rocko-3d-studio"],
+      bookmarks: [],
+      blueprints: [],
+      workspace_note: "Updated by Rocko",
+    },
+    actor: { label: "Rocko" },
+  });
+  assert.equal(noteInput.value, "Drafting live", "Active typing in focused noteInput must not be wiped");
+  assert.equal(h.el("pins-list").children.length, 2, "Pins still update live");
+  assert.equal(h.invokedMessages().length, 0, "Inline host.state.changed must not trigger extra invoke loop");
+
+  // 2a) Unsaved dirty draft MUST survive even when iframe loses focus (user clicked into Agent Rocko chat).
+  h.setWindowFocus(false);
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.state.changed",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    state_revision: 3,
+    state: {
+      pinned_apps: ["rocko-app-manager", "rocko-3d-studio"],
+      bookmarks: [],
+      blueprints: [],
+      workspace_note: "Updated while draft is dirty",
+    },
+    actor: { label: "Rocko" },
+  });
+  assert.equal(noteInput.value, "Drafting live", "Unsaved dirty note draft must survive iframe blur");
+
+  // 2b) Once note is reverted to clean (matching saved note), sticky focus on noteInput while iframe is unfocused allows live sync!
+  noteInput.value = "Updated while draft is dirty";
+  noteInput.dispatchEvent({ type: "input" });
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.state.changed",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    state_revision: 4,
+    state: {
+      pinned_apps: ["rocko-app-manager", "rocko-3d-studio"],
+      bookmarks: [],
+      blueprints: [],
+      workspace_note: "Synced while iframe unfocused",
+    },
+    actor: { label: "Rocko" },
+  });
+  assert.equal(noteInput.value, "Synced while iframe unfocused");
+
+  // 3) Focus on <select>, checkbox, or search input is non-sticky and never blocks note/state sync.
+  h.setWindowFocus(true);
+  for (const [idx, ctrl] of [kindInput, isolateCb, catalogSearch].entries()) {
+    h.document.activeElement = ctrl;
+    const rev = 5 + idx;
+    h.dispatchHostMessage({
+      protocol: "rocko-app-bridge",
+      version: 1,
+      type: "host.state.changed",
+      app_id: "rocko-app-manager",
+      session_nonce: nonce,
+      state_revision: rev,
+      state: {
+        pinned_apps: ["rocko-app-manager"],
+        bookmarks: [],
+        blueprints: [],
+        workspace_note: `Synced with control ${idx}`,
+      },
+      actor: { label: "Rocko" },
+    });
+    assert.equal(noteInput.value, `Synced with control ${idx}`);
+  }
+  assert.equal(h.invokedMessages().length, 0, "No read-only refresh loops when state is inline");
+
+  // 4) Lightweight host.state.changed without inline state coalesces burst via pendingSync into bounded get_workspace_state calls.
+  h.document.activeElement = null;
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.state.changed",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    state_revision: 10,
+    actor: { label: "Rocko" },
+  });
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.state.changed",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    state_revision: 11,
+    actor: { label: "Rocko" },
+  });
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.state.changed",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    state_revision: 12,
+    actor: { label: "Rocko" },
+  });
+  // Only ONE read-only get_workspace_state is in flight; bursts are coalesced in pendingSync!
+  assert.equal(h.invokedMessages().length, 1);
+  const sync1 = h.invokedMessages()[0];
+  assert.equal(sync1.tool, "get_workspace_state");
+
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.invoke.result",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    request_id: sync1.request_id,
+    ok: true,
+    state_revision: 12,
+    result: { pinned_apps: ["rocko-daw"], bookmarks: [], blueprints: [], workspace_note: "Coalesced 1" },
+  });
+  // Exactly ONE trailing coalesced sync dispatches for the buffered events, then stops cleanly!
+  assert.equal(h.invokedMessages().length, 2);
+  const sync2 = h.invokedMessages()[1];
+  assert.equal(sync2.tool, "get_workspace_state");
+
+  h.dispatchHostMessage({
+    protocol: "rocko-app-bridge",
+    version: 1,
+    type: "host.invoke.result",
+    app_id: "rocko-app-manager",
+    session_nonce: nonce,
+    request_id: sync2.request_id,
+    ok: true,
+    state_revision: 12,
+    result: { pinned_apps: ["rocko-daw"], bookmarks: [], blueprints: [], workspace_note: "Coalesced final" },
+  });
+  assert.equal(h.invokedMessages().length, 2, "Must stop after coalesced trailing sync (zero infinite loops)");
+  assert.equal(noteInput.value, "Coalesced final");
 });
 
 test("Wave 10 W10-B #2: switching creative-shared -> custom-python and blank-ui clears components and component.use cleanly", () => {

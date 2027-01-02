@@ -2,6 +2,13 @@
 
 All notable releases of **Rocko App Manager** are documented here.
 
+## `v1.4.0`
+
+- **Full 22-App Official MIT Fleet Catalog Sync:** Updated all 22 official app catalog entries across `ui/app.js`, `README.md`, `docs/SKILL.md`, and automated test suites to their latest fleet releases (`rocko-3d-studio v0.5.0`, `rocko-daw v2.2.0`, `rocko-game-studio v0.4.0`, `rocko-motion-studio v0.4.0`, `rocko-cad-studio v0.3.6`, `rocko-code-ide v0.1.7`, `rocko-lora-studio v0.3.2`, `rocko-talking-studio v0.3.5`, `rocko-torrent v0.1.8`, `rocko-train-studio v0.2.7`, `rocko-model-arena v0.2.2`, all 10 studio apps at `v0.1.2`, and `rocko-app-manager v1.4.0`).
+- **Native MIT Engine Catalog Highlights:** Updated `Rocko 3D Studio` (`rocko_renderer` & WebGL2 PBR `rocko_viewport`), `Rocko DAW` (native MIT 48 kHz mastering & C99 DSP kernel, CC-BY-4.0 Audiobox Aesthetics critic, 12 optional packs), `Rocko Game Studio` (`rocko_3d` WebGL2 PBR & `rocko_trailer`, optional Godot 4 & JS engine packs), and `Rocko Motion Studio` (`rocko_motion`, `rocko_3d`, `rocko_montage`, `rocko_capture`, zero external indie downloads, zero `network` permission), scrubbing all retired third-party repo mentions from active catalog cards and docs.
+- **Hardened Co-Drive Live-Sync (`host.state.changed`):** Added `document.hasFocus()` non-sticky focus guards so leaving focus in `#note-input` before switching to Agent Rocko chat never blocks live note sync, kept `<select>`/checkboxes/search inputs non-blocking, and added coalesced read-only `get_workspace_state` fallback refresh (`pendingSync`) with zero infinite refresh loops.
+- **Contract & Lint Hardening:** Added automated Node and Python contract assertions for valid semver across all 22 catalog entries, zero retired third-party repo mentions in active catalog/docs, strict CSP with zero CDN links, and `ruff check --select E4,E7,E9,F tests` in CI.
+
 ## `v1.3.5`
 
 - **Catalog Sync (`Rocko DAW v2.1.3`):** Updated the 22-App MIT Ecosystem Catalog and documentation to reflect `Rocko DAW v2.1.3` (10× faster C99 arrangement rendering, 80×+ faster BS.1770 metering and critic FFT/click analysis, `os.scandir` pack & catalog acceleration, `__pycache__`-safe pack verification, and automatic stale render job pruning).
